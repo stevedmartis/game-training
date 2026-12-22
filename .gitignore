@@ -1,0 +1,17 @@
+# Secretos locales
+.env
+.env.*
+GameTrainingCore/Sources/GameTrainingCore/Resources/LocalSecrets.json
+
+# Build y derivados
+build/
+DerivedData/
+.build/
+.swiftpm/
+*.xcresult
+*.log
+
+# Xcode / macOS
+xcuserdata/
+*.xcuserstate
+.DS_Store

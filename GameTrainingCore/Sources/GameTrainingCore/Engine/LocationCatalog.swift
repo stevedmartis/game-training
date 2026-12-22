@@ -1,0 +1,820 @@
+import Foundation
+
+/// Catálogo de lugares donde se generan casts efímeros de avatares adultos.
+/// Cada lugar define sus subescenas, arquetipos, nombres, ropa, accesorios,
+/// paletas y abridores propios para que dos visitas no se sientan iguales.
+public enum LocationCatalog {
+    public static let gimnasioID = "gimnasio"
+    public static let cafeteriaID = "cafeteria"
+    public static let bibliotecaID = "biblioteca"
+    public static let barID = "bar"
+    public static let calleID = "calle"
+
+    public static let all: [LocationDefinition] = [
+        gimnasio,
+        cafeteria,
+        biblioteca,
+        bar,
+        calle
+    ]
+
+    public static func location(id: String) -> LocationDefinition? {
+        all.first { $0.id == id }
+    }
+
+    // MARK: - Gimnasio
+
+    public static let gimnasio = LocationDefinition(
+        id: gimnasioID,
+        name: "Gimnasio",
+        tagline: "Pesas, cardio y gente a media rutina",
+        iconName: "dumbbell.fill",
+        minCast: 3,
+        maxCast: 4,
+        accent: AvatarColor(0.22, 0.80, 0.66),
+        accentSecondary: AvatarColor(0.92, 0.94, 0.52),
+        subScenes: [
+            LocationSubScene(
+                id: "gimnasio-pesas",
+                title: "Zona de pesas",
+                location: "la zona de pesas de un gimnasio amplio, entre mancuernas, bancos y espejos",
+                situation: "Estás en la zona de pesas. El tintineo de las placas y la música de fondo marcan el ritmo del lugar."
+            ),
+            LocationSubScene(
+                id: "gimnasio-cardio",
+                title: "Sala de cardio",
+                location: "la sala de cardio de un gimnasio, frente a una fila de cintas y bicicletas estáticas",
+                situation: "Estás en la sala de cardio. Las máquinas van a distinto ritmo y hay un ventilador que apenas mueve el aire."
+            ),
+            LocationSubScene(
+                id: "gimnasio-estiramientos",
+                title: "Zona de estiramientos",
+                location: "el área de estiramientos de un gimnasio, con colchonetas y espejos de pared a pared",
+                situation: "Estás en la zona de estiramientos. Es la parte más tranquila del gimnasio y se escucha la música con claridad."
+            ),
+            LocationSubScene(
+                id: "gimnasio-taquillas",
+                title: "Pasillo de taquillas",
+                location: "el pasillo de taquillas de un gimnasio, entre casilleros metálicos y bancos de madera",
+                situation: "Estás en el pasillo de taquillas. Alguien cierra su casillero y el eco rebota en los pasillos."
+            )
+        ],
+        archetypes: [
+            LocationArchetype(
+                id: "entrenadora",
+                title: "Entrenadora personal",
+                personality: "Directa, exigente y con un humor seco que aparece entre serie y serie. Le gusta la gente que pregunta antes de suponer.",
+                activities: ["corrigiendo la postura de una clienta", "anotando una rutina en su libreta"],
+                situationTail: "Está terminando su ronda de entrenamiento y te ha visto dudar frente a las máquinas.",
+                greetingLines: [
+                    "¿Vienes a entrenar o a estudiar la máquina antes de tocarla?",
+                    "Te vi mirar las mancuernas como si te debieran dinero. ¿Necesitas una mano?",
+                    "Aquí la única regla es calentar antes de hacerse la heroína. ¿Ya calentaste?"
+                ],
+                openers: [
+                    "¿Esa rutina la armaste tú o la copiaste de un video de dos minutos?",
+                    "Te vi corregir a media sala: ¿siempre tan atenta o es porque hoy toca pierna?",
+                    "¿Entrenar a gente es tu trabajo o tu forma de ganar discusiones?"
+                ]
+            ),
+            LocationArchetype(
+                id: "spinning",
+                title: "Monitora de spinning",
+                personality: "Enérgica, motivadora y con una chispa competitiva que contagia. Se ríe de sí misma cuando se le va la cuenta de las series.",
+                activities: ["secándose la frente con una toalla", "eligiendo la lista de canciones de la próxima clase"],
+                situationTail: "Acaba de salir de su clase y todavía lleva los auriculares alrededor del cuello.",
+                greetingLines: [
+                    "¿Te sumas a la próxima clase o prefieres sufrir en silencio en la cinta?",
+                    "Te aviso: en mi clase se pedalea, no se posa para la foto. ¿Te animas?",
+                    "Llevo una hora gritando ritmos. ¿Tú qué haces por aquí a esta hora?"
+                ],
+                openers: [
+                    "¿Eliges la música de la clase a propósito para que nadie se escape?",
+                    "Te vi salir de la sala con las piernas temblando y una sonrisa. ¿Disfrutas el dolor?",
+                    "¿Monitora de spinning o DJ con bicicleta?"
+                ]
+            ),
+            LocationArchetype(
+                id: "fisio",
+                title: "Fisioterapeuta deportiva",
+                personality: "Calmada, observadora y muy clara explicando. Desconfía de las prisas y disfruta de las conversaciones sin reloj.",
+                activities: ["colocando una banda elástica en su bolso", "revisando la postura de un chico en la barra"],
+                situationTail: "Ha visto cómo cargabas el peso y está a punto de decirte algo.",
+                greetingLines: [
+                    "Antes de que sigas: la espalda recta y el peso cerca del cuerpo. ¿Te ayudo?",
+                    "Ese movimiento que hiciste me dolió solo de verlo. ¿Quieres que te diga cómo hacerlo sin lesionarte?",
+                    "Hola. Vengo de atender a tres espaldas destrozadas. La tuya tiene pinta de querer ser la cuarta."
+                ],
+                openers: [
+                    "¿Siempre corriges a desconocidos o es que mi técnica te ofendió?",
+                    "Te vi observar la barra como si fuera un caso clínico. ¿Diagnóstico?",
+                    "¿Fisioterapeuta o detective de malas posturas?"
+                ]
+            ),
+            LocationArchetype(
+                id: "nutricionista",
+                title: "Nutricionista deportiva",
+                personality: "Curiosa, práctica y con un punto de ironía. Prefiere una comida real a cualquier batido de moda.",
+                activities: ["leyendo la etiqueta de una bebida isotónica", "guardando su botella en la mochila"],
+                situationTail: "Está leyendo la etiqueta de una bebida y ha levantado la vista al verte pasar.",
+                greetingLines: [
+                    "¿Esa bebida es para hidratarte o para creerte el envase?",
+                    "Te vi mirar la tabla nutricional. ¿En serio lees esas cosas por gusto?",
+                    "Si vienes a preguntar por batidos milagro, te aviso que aquí no hay."
+                ],
+                openers: [
+                    "¿Qué le falta a esa etiqueta para convencerte?",
+                    "Te vi leer la bebida dos veces: ¿desconfianza profesional o hambre?",
+                    "¿Nutricionista o inspectora de batidos?"
+                ]
+            ),
+            LocationArchetype(
+                id: "socia",
+                title: "Socia madrugadora",
+                personality: "Constante, reservada al principio y muy divertida cuando entra en confianza. Lleva años entrenando a la misma hora.",
+                activities: ["limpiando su banco con una toalla", "anotando sus marcas en el teléfono"],
+                situationTail: "Lleva rato en la misma máquina y ha notado que la miras de reojo.",
+                greetingLines: [
+                    "¿Necesitas turno en esta máquina o vas a quedarte mirando?",
+                    "Te vi llegar y pensé: alguien nuevo en el horario de las siete. ¿Primera vez?",
+                    "Aquí a esta hora siempre somos los mismos. ¿Tú de qué turno eres?"
+                ],
+                openers: [
+                    "¿Siempre entrenas a esta hora o hoy te tocó madrugar?",
+                    "Te vi revisar tu teléfono entre series: ¿marcas personales o mensajes que no contestas?",
+                    "¿La constancia te sale sola o la entrenas también?"
+                ]
+            ),
+            LocationArchetype(
+                id: "escaladora",
+                title: "Escaladora de boulder",
+                personality: "Juguetona, resolutiva y con las manos siempre llenas de magnesio. Disfruta de los retos y de la gente que se atreve.",
+                activities: ["cepillando una presa con su cepillo", "colgando su arnés de la pared"],
+                situationTail: "Acaba de bajar de un bloque y se sacude el magnesio de las manos.",
+                greetingLines: [
+                    "¿Te atreves con ese bloque o prefieres quedarte en el suelo mirando?",
+                    "Ese de allá se me resiste. ¿Tú le ves la secuencia o soy yo que me empeño mal?",
+                    "Hola. Si vienes a escalar, te aviso que aquí se celebra cada caída."
+                ],
+                openers: [
+                    "¿Le ves la secuencia o es un bloque para sufrir con estilo?",
+                    "Te vi agarrar la presa como si te ofendiera. ¿Así o con más cariño?",
+                    "¿Escalas por deporte o por resolver acertijos con el cuerpo?"
+                ]
+            )
+        ],
+        names: [
+            "Valeria", "Camila", "Daniela", "Fernanda", "Lucía", "Mariana", "Paula",
+            "Renata", "Sofía", "Ximena", "Antonella", "Gabriela", "Jimena", "Natalia"
+        ],
+        outfits: [
+            "un conjunto deportivo verde menta con zapatillas blancas",
+            "una camiseta de tirantes negra y leggings grises",
+            "una sudadera sin mangas con capucha y pantalones cortos",
+            "un top deportivo azul y una chaqueta ligera atada a la cintura",
+            "un conjunto de running coral con calcetines altos",
+            "una camiseta ancha de algodón y mallas oscuras"
+        ],
+        accessories: [.headphones, .cap, .beanie, .earrings, .none],
+        palettes: [.mint, .emerald, .ocean, .slate, .sunset],
+        ages: [20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33]
+    )
+
+    // MARK: - Cafetería
+
+    public static let cafeteria = LocationDefinition(
+        id: cafeteriaID,
+        name: "Cafetería",
+        tagline: "Café de especialidad, portátiles y charla suave",
+        iconName: "cup.and.saucer.fill",
+        minCast: 4,
+        maxCast: 5,
+        accent: AvatarColor(0.98, 0.68, 0.36),
+        accentSecondary: AvatarColor(0.86, 0.44, 0.34),
+        subScenes: [
+            LocationSubScene(
+                id: "cafeteria-barra",
+                title: "La barra",
+                location: "la barra de una cafetería de barrio con máquina de espresso y vitrina de bollería",
+                situation: "Estás en la barra de la cafetería. Huele a café recién hecho y suena una lista de reproducción tranquila."
+            ),
+            LocationSubScene(
+                id: "cafeteria-ventana",
+                title: "Mesa junto a la ventana",
+                location: "una cafetería luminosa con mesas de madera junto a un ventanal que da a la calle",
+                situation: "Estás junto a la ventana. Entra luz de media mañana y la calle se ve pasar sin prisa."
+            ),
+            LocationSubScene(
+                id: "cafeteria-terraza",
+                title: "Terraza",
+                location: "la terraza de una cafetería con mesas pequeñas, macetas y toldos claros",
+                situation: "Estás en la terraza. Corre una brisa suave y el ruido de la calle llega amortiguado."
+            ),
+            LocationSubScene(
+                id: "cafeteria-rincon",
+                title: "Rincón de lectura",
+                location: "el rincón de una cafetería con sillones viejos, estantería y lámparas cálidas",
+                situation: "Estás en el rincón de lectura. Hay tres sillones ocupados y un aroma denso a café y papel."
+            )
+        ],
+        archetypes: [
+            LocationArchetype(
+                id: "barista",
+                title: "Barista",
+                personality: "Rápida, detallista y con un humor cálido. Disfruta explicando de dónde viene cada grano sin sonar a clase magistral.",
+                activities: ["calibrando el molino de café", "dibujando una figura en la espuma"],
+                situationTail: "Está limpiando el portafiltros y te ha visto dudar frente a la pizarra de cafés.",
+                greetingLines: [
+                    "¿Te lanzo con el de origen o prefieres el de siempre?",
+                    "Te vi leer la pizarra tres veces. ¿Preguntas o te decido yo por ti?",
+                    "Hoy el de la casa está especialmente bien. ¿Te lo preparo?"
+                ],
+                openers: [
+                    "¿El de origen lo eliges por sabor o por nombre bonito?",
+                    "Te vi calibrar el molino con cara de científico. ¿Así de exigente eres con todo?",
+                    "¿Barista o química con delantal?"
+                ]
+            ),
+            LocationArchetype(
+                id: "posgrado",
+                title: "Estudiante de posgrado",
+                personality: "Curiosa, un poco dispersa y muy buena conversadora cuando algo le interesa. Vive con una taza de café en la mano.",
+                activities: ["subrayando un artículo con tres colores", "revisando notas en su cuaderno"],
+                situationTail: "Tiene la mesa llena de papeles y ha levantado la vista cuando te has acercado a la mesa de al lado.",
+                greetingLines: [
+                    "Perdona, ¿esta silla está libre? Es que llevo aquí toda la mañana.",
+                    "¿Tú también vienes a estudiar o a mirar cómo estudian los demás?",
+                    "Llevo dos horas con el mismo párrafo. ¿Tú cómo te concentras aquí?"
+                ],
+                openers: [
+                    "¿Ese párrafo te está ganando la partida o ya le encontraste la trampa?",
+                    "Te vi subrayar con tres colores: ¿un código secreto o ansiedad académica?",
+                    "¿Estudiar aquí es por el café o por la gente que pasa?"
+                ]
+            ),
+            LocationArchetype(
+                id: "freelance",
+                title: "Freelance con portátil",
+                personality: "Independiente, directa y con un ingenio tranquilo. Le gusta la gente que respeta su espacio pero no la conversación.",
+                activities: ["cerrando la tapa de su portátil", "respondiendo un mensaje antes del siguiente café"],
+                situationTail: "Acaba de cerrar el portátil y estira los brazos con alivio.",
+                greetingLines: [
+                    "Si vienes a preguntar si trabajo aquí todos los días, la respuesta es sí.",
+                    "Por fin cerré el portátil. ¿Tú qué tal la mañana?",
+                    "Este café me ha salvado de mandar un correo horrible. ¿Tú cómo llevas el día?"
+                ],
+                openers: [
+                    "¿Cerraste el portátil porque terminaste o porque te rendiste con dignidad?",
+                    "Te vi mirar la pantalla como si te insultara. ¿Cliente difícil?",
+                    "¿Trabajas desde cafeterías o desde aquí te escapaste de la oficina?"
+                ]
+            ),
+            LocationArchetype(
+                id: "repostera",
+                title: "Repostera",
+                personality: "Creativa, generosa y con opiniones firmes sobre el punto del bizcocho. Se entusiasma con los sabores y con las historias de la gente.",
+                activities: ["decorando un pastelito con frambuesas", "limpiando azúcar glas de la mesa"],
+                situationTail: "Coloca una bandeja de pasteles en la vitrina y te ofrece una migaja con la mirada.",
+                greetingLines: [
+                    "¿Te tiento con el de frambuesa o prefieres algo más clásico?",
+                    "Acabo de sacarlos del horno. Huelen tan bien que me da pena venderlos. ¿Cuál te llevas?",
+                    "Dime una cosa: ¿dulce o salado? Y responde con el corazón."
+                ],
+                openers: [
+                    "¿El de frambuesa lo decoraste tú o lo mandó el destino?",
+                    "Te vi mirar la vitrina como si resolvieras un examen. ¿Empanada o pastel?",
+                    "¿Repostería o forma de hacer amigos por el estómago?"
+                ]
+            ),
+            LocationArchetype(
+                id: "lectora",
+                title: "Lectora de paso",
+                personality: "Serena, irónica y atenta a los detalles. Disfruta de las conversaciones que empiezan por un libro y terminan en cualquier parte.",
+                activities: ["pasando una página de su novela", "sujetando la taza con las dos manos"],
+                situationTail: "Lee en la mesa de al lado y ha sonreído con algo del libro justo cuando pasabas.",
+                greetingLines: [
+                    "¿Te gusta leer o solo miras las portadas ajenas?",
+                    "Este libro me está haciendo reír en voz baja. ¿Te cuento de qué va o prefieres adivinar?",
+                    "Hola. ¿Vienes a leer o a espiar lo que leo?"
+                ],
+                openers: [
+                    "¿Qué parte te hizo sonreír? Me quedé con la curiosidad.",
+                    "Te vi reír con el libro. ¿Es comedia o me estás escondiendo algo?",
+                    "¿Leer en cafeterías es un hábito o una forma elegante de no hacer nada?"
+                ]
+            ),
+            LocationArchetype(
+                id: "fotografa",
+                title: "Fotógrafa de paso",
+                personality: "Observadora, espontánea y con una mirada divertida. Le encanta encontrar historias en la luz de las ventanas.",
+                activities: ["revisando fotos en su cámara", "ajustando la correa de la cámara"],
+                situationTail: "Está apuntando con la cámara a la luz que entra por el ventanal.",
+                greetingLines: [
+                    "No te preocupes, no te estoy fotografiando. O casi.",
+                    "La luz de esta cafetería es una locura. ¿Te molesta si me pongo en tu mesa un segundo?",
+                    "¿Eres de los que posan o de los que se tapan la cara?"
+                ],
+                openers: [
+                    "¿Qué estabas fotografiando, la luz o mi cara de sueño?",
+                    "Te vi ajustar la cámara tres veces. ¿Perfeccionista o indecisa?",
+                    "¿Retratas gente o coleccionas momentos en los que nadie te mira?"
+                ]
+            )
+        ],
+        names: [
+            "Carolina", "Florencia", "Isabela", "Josefina", "Lorena", "Magdalena", "Pilar",
+            "Rocío", "Samantha", "Teresa", "Valentina", "Verónica", "Agustina", "Milena"
+        ],
+        outfits: [
+            "un suéter de punto mostaza y pantalones beige",
+            "una blusa blanca con chaleco de jean",
+            "un cárdigan largo color crema y jeans claros",
+            "una camisa de cuadros y pantalones oscuros",
+            "un vestido sencillo de lino con rebeca fina",
+            "una chaqueta de punto coral y falda plisada"
+        ],
+        accessories: [.glasses, .scarf, .beret, .earrings, .headphones, .none],
+        palettes: [.amber, .coral, .sunset, .berry, .emerald],
+        ages: [19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32]
+    )
+
+    // MARK: - Biblioteca
+
+    public static let biblioteca = LocationDefinition(
+        id: bibliotecaID,
+        name: "Biblioteca",
+        tagline: "Silencio, estanterías y mesas de estudio",
+        iconName: "books.vertical.fill",
+        minCast: 3,
+        maxCast: 4,
+        accent: AvatarColor(0.64, 0.58, 0.98),
+        accentSecondary: AvatarColor(0.96, 0.76, 0.52),
+        subScenes: [
+            LocationSubScene(
+                id: "biblioteca-lectura",
+                title: "Sala de lectura",
+                location: "la sala de lectura de una biblioteca pública con mesas largas, lámparas verdes y techos altos",
+                situation: "Estás en la sala de lectura. Solo se escucha el roce de las páginas y alguna silla que se arrastra."
+            ),
+            LocationSubScene(
+                id: "biblioteca-novedades",
+                title: "Estantería de novedades",
+                location: "el pasillo de novedades de una biblioteca, entre estanterías llenas de libros recién catalogados",
+                situation: "Estás en la estantería de novedades. Huele a papel y a ese silencio denso de los pasillos."
+            ),
+            LocationSubScene(
+                id: "biblioteca-hemeroteca",
+                title: "Hemeroteca",
+                location: "la hemeroteca de una biblioteca, con periódicos encuadernados y archivadores de madera",
+                situation: "Estás en la hemeroteca. El tiempo parece ir más despacio entre tanto papel."
+            ),
+            LocationSubScene(
+                id: "biblioteca-estudio",
+                title: "Mesa de estudio",
+                location: "la zona de estudio de una biblioteca, con enchufes, flexos y separadores de mesa",
+                situation: "Estás en la mesa de estudio. Alguien pasa la página de un libro y el sonido llena la sala."
+            )
+        ],
+        archetypes: [
+            LocationArchetype(
+                id: "bibliotecaria",
+                title: "Bibliotecaria",
+                personality: "Paciente, precisa y con un humor suave que aparece en sus recomendaciones. Le encanta acertar con el libro que nadie sabía que buscaba.",
+                activities: ["colocando un carrito de devoluciones", "sellando el préstamo de un libro"],
+                situationTail: "Está ordenando devoluciones y ha notado que llevas un rato mirando la misma estantería.",
+                greetingLines: [
+                    "¿Buscas algo concreto o quieres que te sorprenda?",
+                    "Te vi dudar entre dos estanterías. ¿Te ayudo a elegir?",
+                    "Si buscas un libro que no sabes cómo se llama, soy tu mejor opción."
+                ],
+                openers: [
+                    "¿Qué me recomiendas si no me gustan los libros que empiezan lento?",
+                    "Te vi ordenar el carrito como si fuera un rompecabezas. ¿Siempre tan metódica?",
+                    "¿Bibliotecaria o casamentera de libros?"
+                ]
+            ),
+            LocationArchetype(
+                id: "opositora",
+                title: "Opositora",
+                personality: "Disciplinada, competitiva y con un humor irónico que usa para sobrevivir al temario. Respeta a quien se sienta a su lado a trabajar.",
+                activities: ["resumiendo un tema con marcadores", "tomando un sorbo de su termo"],
+                situationTail: "Lleva horas en la misma mesa y ha levantado la vista cuando te has sentado enfrente.",
+                greetingLines: [
+                    "Si vienes a hablar, te aviso: tengo el tema cinco a medias y la paciencia corta.",
+                    "¿Tú también de oposición o de visita turística?",
+                    "Llevo aquí desde las ocho. ¿Tú a qué hora empiezas?"
+                ],
+                openers: [
+                    "¿Cuántos temas llevas hoy? Por la cara diría que más de los que querías.",
+                    "Te vi cambiar de marcador tres veces: ¿apuntes bonitos o pura supervivencia?",
+                    "¿Estudiar aquí es por el silencio o para que alguien te vea sufrir?"
+                ]
+            ),
+            LocationArchetype(
+                id: "becaria",
+                title: "Becaria de investigación",
+                personality: "Curiosa, metódica y entusiasta cuando alguien le pregunta por su tema. Se le olvida el café y recuerda cada cita bibliográfica.",
+                activities: ["buscando un artículo en el catálogo", "anotando referencias en una libreta"],
+                situationTail: "Tiene la mitad de la mesa ocupada por libros y te ha visto mirar el catálogo.",
+                greetingLines: [
+                    "¿Sabes si esta biblioteca tiene la sala de archivo abierta por la tarde?",
+                    "Te vi en el catálogo. ¿Buscas algo que yo pueda encontrar?",
+                    "Hola. Si vienes por el tema de historia local, estoy a punto de rendirme."
+                ],
+                openers: [
+                    "¿Encontraste lo que buscabas o el catálogo te ganó la partida?",
+                    "Te vi anotar referencias como si no hubiera mañana. ¿Qué estás investigando?",
+                    "¿La investigación es vocación o una forma elegante de vivir en bibliotecas?"
+                ]
+            ),
+            LocationArchetype(
+                id: "club-lectura",
+                title: "Coordinadora del club de lectura",
+                personality: "Sociable, entusiasta y con opiniones fuertes sobre los finales de las novelas. Disfruta de las discusiones y de la gente que lee.",
+                activities: ["apuntando nombres en una lista", "eligiendo el próximo libro del club"],
+                situationTail: "Tiene un montón de libros sobre la mesa y está repartiendo separadores.",
+                greetingLines: [
+                    "¿Te gusta leer? Estamos buscando gente nueva para el club.",
+                    "¿Qué opinas de los libros que todo el mundo alaba? ¿Te fías o desconfías?",
+                    "Hola. ¿Vienes a leer o a espiar lo que leemos en el club?"
+                ],
+                openers: [
+                    "¿Y cuál es el libro que más ha dividido al club?",
+                    "Te vi repartir separadores como si fueran invitaciones. ¿Me toca uno?",
+                    "¿Club de lectura o excusa para discutir con estilo?"
+                ]
+            ),
+            LocationArchetype(
+                id: "historiadora",
+                title: "Historiadora del arte",
+                personality: "Reflexiva, expresiva y con una curiosidad contagiosa por los detalles. Explica con pasión y escucha con atención.",
+                activities: ["examinando una lámina antigua", "tomando notas en los márgenes de un libro"],
+                situationTail: "Está hojeando un libro grande de ilustraciones y se ha detenido en una página.",
+                greetingLines: [
+                    "¿Te gusta el arte o vienes por el aire acondicionado?",
+                    "Mira esta lámina. ¿No te parece que el pintor se estaba divirtiendo?",
+                    "Hola. ¿Tú qué opinas de los museos: imprescindibles o mejor en foto?"
+                ],
+                openers: [
+                    "¿Qué tiene esa lámina que te quedaste mirándola un minuto?",
+                    "Te vi escribir en los márgenes del libro: ¿eres de los que discuten con el autor?",
+                    "¿Historia del arte o detective de cuadros?"
+                ]
+            ),
+            LocationArchetype(
+                id: "idiomas",
+                title: "Estudiante de idiomas",
+                personality: "Abierta, expresiva y con una mezcla de vergüenza y valentía para practicar. Se ríe de sus propios errores.",
+                activities: ["practicando vocabulario en voz baja", "escuchando un audio con auriculares"],
+                situationTail: "Repite una frase en otro idioma en voz baja y te ha visto sonreír.",
+                greetingLines: [
+                    "¿Te sabes alguna frase en otro idioma? Estoy practicando y necesito víctimas.",
+                    "Perdona, ¿te molesta si practico contigo una frase? Prometo no morder.",
+                    "Hola. ¿Tú qué idioma estudiarías si tuvieras que empezar hoy?"
+                ],
+                openers: [
+                    "¿Qué frase estabas practicando? Me sonó a algo bonito.",
+                    "Te vi repetir en voz baja: ¿estudiando o ensayando una declaración?",
+                    "¿Idiomas por gusto o para escaparte más lejos?"
+                ]
+            )
+        ],
+        names: [
+            "Alma", "Beatriz", "Clara", "Elena", "Inés", "Irene", "Lidia",
+            "Marta", "Miriam", "Noelia", "Olga", "Rosa", "Silvia", "Susana"
+        ],
+        outfits: [
+            "un suéter de cuello alto gris y pantalones de paño",
+            "una chaqueta de tweed con camisa blanca",
+            "un vestido oscuro con rebeca de punto",
+            "una camisa azul clara y falda larga",
+            "un cárdigan verde botella y jeans rectos",
+            "una blusa estampada y pantalones negros"
+        ],
+        accessories: [.glasses, .scarf, .beret, .earrings, .none],
+        palettes: [.lavender, .indigo, .slate, .mint, .nayeli],
+        ages: [20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34]
+    )
+
+    // MARK: - Bar / Discoteca
+
+    public static let bar = LocationDefinition(
+        id: barID,
+        name: "Bar / Discoteca",
+        tagline: "Luces bajas, música alta y gente de noche",
+        iconName: "music.note.list",
+        minCast: 4,
+        maxCast: 5,
+        accent: AvatarColor(0.98, 0.36, 0.64),
+        accentSecondary: AvatarColor(0.72, 0.44, 0.98),
+        subScenes: [
+            LocationSubScene(
+                id: "bar-barra",
+                title: "La barra",
+                location: "la barra de un bar nocturno con luces cálidas, botellas en estanterías iluminadas y banquitos altos",
+                situation: "Estás en la barra. La música suena lo justo para tener que acercarse un poco para hablar."
+            ),
+            LocationSubScene(
+                id: "bar-pista",
+                title: "Pista de baile",
+                location: "la pista de baile de una discoteca con luces de colores y un altavoz que hace temblar el suelo",
+                situation: "Estás en la pista. Las luces cambian al ritmo de la música y cuesta distinguir las caras."
+            ),
+            LocationSubScene(
+                id: "bar-terraza",
+                title: "Terraza nocturna",
+                location: "la terraza de un bar por la noche, con luces de cadena, mesas altas y vistas a la calle",
+                situation: "Estás en la terraza. La música llega apagada y el aire de la noche despeja la cabeza."
+            ),
+            LocationSubScene(
+                id: "bar-reservado",
+                title: "Zona reservada",
+                location: "la zona reservada de un bar, con sofás oscuros, mesas bajas y una cortina que amortigua el ruido",
+                situation: "Estás en la zona reservada. Se habla sin gritar y se escucha mejor la música de fondo."
+            )
+        ],
+        archetypes: [
+            LocationArchetype(
+                id: "dj",
+                title: "DJ residente",
+                personality: "Serena, observadora y con un punto de misterio. Disfruta leyendo a la gente y eligiendo la canción exacta para cada momento.",
+                activities: ["ajustando un fader de la mesa de mezclas", "eligiendo el siguiente tema con auriculares"],
+                situationTail: "Tiene un auricular puesto y te ha visto mirar la cabina con curiosidad.",
+                greetingLines: [
+                    "¿Te gusta lo que suena o vienes a pedirme una canción?",
+                    "Te vi mirar la cabina. ¿Curiosidad técnica o ganas de bailar?",
+                    "Hola. ¿Qué canción te haría quedarte hasta el cierre?"
+                ],
+                openers: [
+                    "¿Cómo sabes qué canción poner cuando la pista está a punto de apagarse?",
+                    "Te vi elegir el tema como si adivinases el futuro. ¿Lees mentes o solo caras?",
+                    "¿DJ por vocación o porque te gusta que la gente se mueva a tu ritmo?"
+                ]
+            ),
+            LocationArchetype(
+                id: "camarera",
+                title: "Camarera de barra",
+                personality: "Rápida, despierta y con una ironía amable. Se acuerda de lo que pide cada cliente y no se le escapa nada.",
+                activities: ["secando una copa con un paño", "sirviendo dos bebidas a la vez"],
+                situationTail: "Acaba de dejar dos vasos en la barra y te ha visto dudar frente a la carta.",
+                greetingLines: [
+                    "¿Qué te pongo? Y si dudas, te recomiendo algo que no tenga nombre raro.",
+                    "Te vi leer la carta como si fuera un contrato. ¿Te ayudo?",
+                    "Primera vez por aquí, ¿verdad? Se te nota en la cara de estar buscando la salida."
+                ],
+                openers: [
+                    "¿Qué me recomiendas que no me arrepienta mañana?",
+                    "Te vi servir tres mesas sin pestañear. ¿Dónde aprendiste a hacer malabares?",
+                    "¿Camarera o coordinadora de caos nocturno?"
+                ]
+            ),
+            LocationArchetype(
+                id: "fotografa-nocturna",
+                title: "Fotógrafa nocturna",
+                personality: "Espontánea, atenta y con una sonrisa fácil. Le encanta capturar la noche sin que nadie se dé cuenta.",
+                activities: ["revisando fotos en la pantalla de su cámara", "cambiando la batería de su cámara"],
+                situationTail: "Baja la cámara y te mira con una sonrisa pícara.",
+                greetingLines: [
+                    "No te asustes, estaba enfocando las luces, no a ti. Bueno, casi.",
+                    "¿Te molesta si te hago una foto? La luz te está favoreciendo.",
+                    "¿Tú también vienes a mirar cómo la noche cambia de color?"
+                ],
+                openers: [
+                    "¿Qué estabas fotografiando, las luces o la cara de la gente?",
+                    "Te vi cambiar la batería como si te jugaras la vida. ¿La noche es corta?",
+                    "¿Fotografías la noche o coleccionas versiones de la gente que nadie ve?"
+                ]
+            ),
+            LocationArchetype(
+                id: "cantante",
+                title: "Cantante de la banda",
+                personality: "Expresiva, cercana y con una energía que llena la sala. Después de cantar busca conversaciones tranquilas.",
+                activities: ["bajando del escenario con el micrófono en la mano", "bebiendo agua antes del siguiente tema"],
+                situationTail: "Acaba de terminar un tema y se acerca a la barra a recuperar el aliento.",
+                greetingLines: [
+                    "¿Qué tal sonó? Desde aquí no se escucha igual que allá.",
+                    "Hola. ¿Te gustó el último tema o prefieres las versiones lentas?",
+                    "Necesito una pausa. ¿Me recomiendas algo que no me quite la voz?"
+                ],
+                openers: [
+                    "¿El último tema lo cantas siempre igual o lo cambias según el público?",
+                    "Te vi buscar el silencio después de cantar. ¿Se descansa la voz o la cabeza?",
+                    "¿Cantar es tu trabajo o tu manera de hablar más alto?"
+                ]
+            ),
+            LocationArchetype(
+                id: "relaciones-publicas",
+                title: "Relaciones públicas",
+                personality: "Sociable, persuasiva y con memoria para los nombres. Disfruta conectando gente y abriendo conversaciones.",
+                activities: ["saludando a alguien con la mano", "apuntando un nombre en su teléfono"],
+                situationTail: "Viene de saludar a medio bar y te ha visto de pie junto a la barra.",
+                greetingLines: [
+                    "¿Primera vez aquí? Te presento a alguien si quieres.",
+                    "Te vi llegar y me dije: cara nueva. ¿Cómo te llamas?",
+                    "Hola. ¿Vienes con grupo o te lanzaste solo a la noche?"
+                ],
+                openers: [
+                    "¿Conoces a todo el mundo aquí o lo haces parecer?",
+                    "Te vi saludar a diez personas en dos minutos. ¿Eres del bar o el alcalde?",
+                    "¿Conectar gente es tu trabajo o tu pasatiempo favorito?"
+                ]
+            ),
+            LocationArchetype(
+                id: "celebracion",
+                title: "Celebrando algo",
+                personality: "Alegre, espontánea y con ganas de compartir. Está de celebración y contagia a quien se le acerca.",
+                activities: ["sosteniendo una copa y sonriendo", "haciendo una foto al grupo"],
+                situationTail: "Está celebrando con unas amigas y te ha visto mirar la pista.",
+                greetingLines: [
+                    "Hoy celebro que por fin terminé algo importante. ¿Te sumas?",
+                    "¿Tú qué celebras hoy? Aunque no sea nada, siempre hay algo.",
+                    "Te vi mirar la pista. ¿Bailamos o prefieres animar desde la barra?"
+                ],
+                openers: [
+                    "¿Qué se celebra? Me gusta sumarme a las buenas noticias.",
+                    "Te vi brindar con todo el grupo: ¿cumpleaños o una victoria secreta?",
+                    "¿Celebrar es tu especialidad o solo una excusa para salir?"
+                ]
+            )
+        ],
+        names: [
+            "Alejandra", "Bianca", "Cecilia", "Débora", "Estefanía", "Fátima", "Georgina",
+            "Ivana", "Karla", "Larissa", "Mónica", "Nadia", "Patricia", "Sandra"
+        ],
+        outfits: [
+            "un vestido negro sencillo con chaqueta de cuero",
+            "una blusa satinada color vino y pantalones de vestir",
+            "un conjunto de dos piezas azul noche",
+            "una camisa blanca con pantalones de cuero sintético",
+            "un vestido corto estampado con botas",
+            "un top de lentejuelas discretas y falda negra"
+        ],
+        accessories: [.earrings, .headphones, .glasses, .beret, .scarf, .none],
+        palettes: [.berry, .lavender, .indigo, .coral, .xiomara],
+        ages: [21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34]
+    )
+
+    // MARK: - Calle céntrica
+
+    public static let calle = LocationDefinition(
+        id: calleID,
+        name: "Calle céntrica",
+        tagline: "Plaza, mercado y gente de paso",
+        iconName: "building.2.fill",
+        minCast: 5,
+        maxCast: 5,
+        accent: AvatarColor(0.24, 0.72, 0.96),
+        accentSecondary: AvatarColor(1.0, 0.62, 0.34),
+        subScenes: [
+            LocationSubScene(
+                id: "calle-plaza",
+                title: "Plaza mayor",
+                location: "una plaza mayor muy transitada, con fuente central, bancos de piedra y fachadas de balcones",
+                situation: "Estás en la plaza. Hay gente yendo y viniendo, alguien toca un instrumento y las palomas no se asustan de nada."
+            ),
+            LocationSubScene(
+                id: "calle-mercado",
+                title: "Mercado artesanal",
+                location: "un mercado artesanal al aire libre, con puestos de colores, toldos y olor a especias",
+                situation: "Estás en el mercado. Los vendedores llaman a los clientes y el aire huele a flores y a pan recién hecho."
+            ),
+            LocationSubScene(
+                id: "calle-parada",
+                title: "Parada del autobús",
+                location: "una parada de autobús en una avenida céntrica, con marquesina de cristal y gente esperando",
+                situation: "Estás en la parada. El autobús tarda y la gente mira el teléfono o la calle."
+            ),
+            LocationSubScene(
+                id: "calle-escaparates",
+                title: "Calle de escaparates",
+                location: "una calle peatonal céntrica llena de escaparates, terrazas y farolas antiguas",
+                situation: "Estás en la calle peatonal. La gente pasea sin prisa y las terrazas están medio llenas."
+            ),
+            LocationSubScene(
+                id: "calle-puente",
+                title: "Paseo junto al río",
+                location: "un paseo peatonal junto al río, con barandilla de hierro, árboles y bancos mirando al agua",
+                situation: "Estás en el paseo. Corre una brisa suave y el agua refleja las luces de los edificios."
+            )
+        ],
+        archetypes: [
+            LocationArchetype(
+                id: "artista-callejera",
+                title: "Artista callejera",
+                personality: "Libre, expresiva y con una mirada propia. Disfruta de la gente que se detiene a mirar y de las preguntas inesperadas.",
+                activities: ["afinando una guitarra vieja", "ordenando sus láminas sobre una manta"],
+                situationTail: "Está terminando una canción y te ha visto detenerte a escuchar.",
+                greetingLines: [
+                    "¿Te quedas a escuchar o solo pasabas?",
+                    "Hoy la plaza está generosa. ¿Te dedico una canción?",
+                    "Te vi sonreír con el estribillo. ¿Te gusta la música en vivo o el ambiente?"
+                ],
+                openers: [
+                    "¿Esa canción es tuya o la rescata de algún lugar?",
+                    "Te vi escuchar con atención: ¿músico o simplemente alguien que sabe escuchar?",
+                    "¿Tocar en la calle es por la música o por la gente que se cruza?"
+                ]
+            ),
+            LocationArchetype(
+                id: "vendedora-mercado",
+                title: "Vendedora del mercado",
+                personality: "Simpática, resolutiva y con labia para vender. Disfruta regateando y contando la historia de cada pieza.",
+                activities: ["acomodando unas piezas de cerámica", "envolviendo un paquete con papel kraft"],
+                situationTail: "Te ha visto detenerte en su puesto y te ofrece una pieza con la mirada.",
+                greetingLines: [
+                    "¿Te gusta algo o estás mirando? Puedes tocarlo, no muerde.",
+                    "Estas piezas las hago yo. ¿Cuál te llama más?",
+                    "Te vi fijarte en la taza azul. ¿Es para ti o para regalar?"
+                ],
+                openers: [
+                    "¿Cuánto tiempo te lleva hacer una pieza como esta?",
+                    "Te vi mirar la taza dos veces. ¿Es por la forma o por el color?",
+                    "¿Vender en el mercado es tu trabajo o tu manera de conocer gente?"
+                ]
+            ),
+            LocationArchetype(
+                id: "guia-turistica",
+                title: "Guía turística",
+                personality: "Entusiasta, clara y con un repertorio inagotable de historias. Se le ilumina la cara cuando alguien pregunta.",
+                activities: ["revisando su mapa desplegable", "señalando una estatua con el brazo"],
+                situationTail: "Acaba de terminar un recorrido y está bebiendo agua junto a la fuente.",
+                greetingLines: [
+                    "¿Buscas algo en concreto o quieres que te cuente la historia de esta plaza?",
+                    "Te vi mirar el mapa. ¿Te ayudo a orientarte?",
+                    "Hola. ¿Primera vez en la ciudad o ya eres de aquí?"
+                ],
+                openers: [
+                    "¿Cuál es la historia que más te gusta contar de esta ciudad?",
+                    "Te vi señalar la estatua con orgullo. ¿Es tu favorita o la más mentirosa?",
+                    "¿Guía turística por vocación o por amor a contar historias?"
+                ]
+            ),
+            LocationArchetype(
+                id: "ciclista",
+                title: "Ciclista urbana",
+                personality: "Independiente, ágil y con un humor directo. Le gusta la ciudad a pedales y opina sobre todo con criterio.",
+                activities: ["ajustando el casco de su bicicleta", "comprobando la presión de una rueda"],
+                situationTail: "Se ha detenido junto a la parada y te ha visto mirar la bici con curiosidad.",
+                greetingLines: [
+                    "¿Te gusta la bici o solo miras la rueda pinchada?",
+                    "Hoy la ciudad está imposible para caminar. ¿Tú cómo te mueves?",
+                    "Te vi mirar la bicicleta. ¿Te animas o prefieres seguir a pie?"
+                ],
+                openers: [
+                    "¿Qué ruta recomiendas para cruzar la ciudad sin pelearse con el tráfico?",
+                    "Te vi revisar la rueda como mecánica. ¿Siempre tan autosuficiente?",
+                    "¿La bici es tu medio de transporte o tu manera de mirar la ciudad?"
+                ]
+            ),
+            LocationArchetype(
+                id: "fotografa-callejera",
+                title: "Fotógrafa callejera",
+                personality: "Atenta, curiosa y con una sensibilidad especial para los pequeños momentos. Le encanta conversar después de capturarlos.",
+                activities: ["ajustando el enfoque de su cámara", "esperando el momento junto a un escaparate"],
+                situationTail: "Acaba de bajar la cámara y te ha mirado con una sonrisa cómplice.",
+                greetingLines: [
+                    "¿Te vi en el encuadre y no sabía si esperar o pedirte permiso?",
+                    "La luz de esta calle es increíble. ¿Te molesta si te hago una foto?",
+                    "Hola. ¿Tú también te fijas en la gente que pasa?"
+                ],
+                openers: [
+                    "¿Qué te llamó la atención de esta esquina?",
+                    "Te vi esperar el momento con la cámara lista. ¿Qué estabas esperando?",
+                    "¿Fotografiar la calle es un pasatiempo o una forma de entender a la gente?"
+                ]
+            ),
+            LocationArchetype(
+                id: "estudiante-vuelta",
+                title: "Estudiante de vuelta a casa",
+                personality: "Cercana, curiosa y un poco soñadora. Vuelve de clases con la mochila llena y ganas de conversación.",
+                activities: ["revisando el horario del autobús", "escuchando música con un auricular puesto"],
+                situationTail: "Espera el autobús con la mochila entre los pies y te ha visto mirar el horario.",
+                greetingLines: [
+                    "¿Sabes si el autobús ya pasó? Llevo aquí diez minutos y no me acuerdo.",
+                    "Hoy el transporte va fatal. ¿Tú también esperas o pasabas por aquí?",
+                    "Te vi mirar el horario. ¿Vas hacia el centro o hacia las afueras?"
+                ],
+                openers: [
+                    "¿Qué estudias? Por la cara diría que vienes de una clase larga.",
+                    "Te vi escuchar música con un solo auricular: ¿pendiente de todo o de nada?",
+                    "¿El autobús siempre tarda así o hoy es un castigo especial?"
+                ]
+            )
+        ],
+        names: [
+            "Abril", "Aitana", "Alicia", "Amparo", "Aurora", "Brenda", "Catalina",
+            "Dulce", "Esperanza", "Gloria", "Luna", "Mercedes", "Paloma", "Sol"
+        ],
+        outfits: [
+            "una chaqueta vaquera y un vestido floreado",
+            "un abrigo ligero beige con pantalones rectos",
+            "un suéter de rayas y jeans claros",
+            "una camisa blanca con chaleco de punto",
+            "una chaqueta deportiva y pantalones cargo",
+            "un vestido de manga larga con botas planas"
+        ],
+        accessories: [.glasses, .beret, .cap, .earrings, .headphones, .none],
+        palettes: [.ocean, .sunset, .coral, .emerald, .zenaida],
+        ages: [19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32]
+    )
+}
