@@ -114,22 +114,28 @@ public struct GlobalCognitiveProfile: Codable, Sendable, Equatable {
     public let title: String
     public let summary: String
     public let detailedAnalysis: String
+    public let realWorldImpact: String
+    public let nextStep: String
     public let practicalTips: [PracticalTip]
     
     public init(
         title: String,
         summary: String,
         detailedAnalysis: String,
+        realWorldImpact: String = "",
+        nextStep: String = "",
         practicalTips: [PracticalTip] = []
     ) {
         self.title = title
         self.summary = summary
         self.detailedAnalysis = detailedAnalysis
+        self.realWorldImpact = realWorldImpact
+        self.nextStep = nextStep
         self.practicalTips = practicalTips
     }
     
     private enum CodingKeys: String, CodingKey {
-        case title, summary, detailedAnalysis, practicalTips
+        case title, summary, detailedAnalysis, realWorldImpact, nextStep, practicalTips
     }
     
     public init(from decoder: Decoder) throws {
@@ -137,6 +143,8 @@ public struct GlobalCognitiveProfile: Codable, Sendable, Equatable {
         title = try container.decode(String.self, forKey: .title)
         summary = try container.decode(String.self, forKey: .summary)
         detailedAnalysis = try container.decode(String.self, forKey: .detailedAnalysis)
+        realWorldImpact = try container.decodeIfPresent(String.self, forKey: .realWorldImpact) ?? ""
+        nextStep = try container.decodeIfPresent(String.self, forKey: .nextStep) ?? ""
         practicalTips = try container.decodeIfPresent([PracticalTip].self, forKey: .practicalTips) ?? []
     }
 }

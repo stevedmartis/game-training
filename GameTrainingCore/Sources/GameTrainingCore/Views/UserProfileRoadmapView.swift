@@ -1379,7 +1379,7 @@ public struct UserProfileRoadmapView: View {
             HStack(spacing: 5) {
                 Image(systemName: "hand.tap.fill")
                     .font(.system(size: 9))
-                Text("Toca la tarjeta o usa el botón para copiar todo")
+                Text("Toca la tarjeta o usa «Copiar todo» abajo para copiar el diagnóstico completo")
                     .font(.system(size: 9, weight: .medium, design: .monospaced))
             }
             .foregroundColor(StudioUI.mutedWhite.opacity(0.6))
@@ -1497,6 +1497,58 @@ public struct UserProfileRoadmapView: View {
                         .foregroundColor(StudioUI.primaryWhite)
                         .lineSpacing(5)
                         .fixedSize(horizontal: false, vertical: true)
+                }
+                
+                if let impact = globalProfile?.realWorldImpact, !impact.isEmpty {
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "bubble.left.and.bubble.right.fill")
+                                .font(.system(size: 10, weight: .bold))
+                                .foregroundColor(StudioUI.brandBlueLight)
+                            Text("CÓMO IMPACTA EN TUS INTERACCIONES SOCIALES")
+                                .font(.system(size: 9, weight: .black, design: .monospaced))
+                                .foregroundColor(StudioUI.brandBlueLight)
+                                .tracking(0.4)
+                        }
+                        Text(impact)
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundColor(StudioUI.primaryWhite)
+                            .lineSpacing(5)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(11)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(
+                        LinearGradient(
+                            colors: [StudioUI.brandBlue.opacity(0.16), StudioUI.brandBlueDeep.opacity(0.06)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .cornerRadius(10)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 10)
+                            .stroke(StudioUI.brandBlueGradient, lineWidth: 1.0)
+                    )
+                }
+                
+                if let nextStep = globalProfile?.nextStep, !nextStep.isEmpty {
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "arrow.up.forward.circle.fill")
+                                .font(.system(size: 10, weight: .bold))
+                                .foregroundColor(StudioUI.accentCyan)
+                            Text("CÓMO SEGUIR MEJORANDO")
+                                .font(.system(size: 9, weight: .black, design: .monospaced))
+                                .foregroundColor(StudioUI.mutedWhite)
+                                .tracking(0.4)
+                        }
+                        Text(nextStep)
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundColor(StudioUI.primaryWhite)
+                            .lineSpacing(5)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 
                 if let tips = globalProfile?.practicalTips, !tips.isEmpty {
@@ -1671,7 +1723,25 @@ public struct UserProfileRoadmapView: View {
     }
     
     private var cognitiveProfileFooterView: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 10) {
+            Button(action: {
+                copyFullProfileText()
+            }) {
+                HStack(spacing: 7) {
+                    Image(systemName: hasCopiedProfile ? "checkmark.circle.fill" : "doc.on.doc.fill")
+                        .font(.system(size: 13, weight: .bold))
+                    Text(hasCopiedProfile ? "¡COPIADO AL PORTAPAPELES!" : "COPIAR TODA LA INFORMACIÓN")
+                        .font(.system(size: 12, weight: .black, design: .monospaced))
+                }
+                .foregroundColor(.black)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 14)
+                .background(
+                    Capsule().fill(hasCopiedProfile ? StudioUI.successGreen : StudioUI.accentCyan)
+                )
+            }
+            .buttonStyle(.plain)
+            
             Button(action: {
                 showCognitiveProfileDetailsSheet = false
             }) {
@@ -1690,7 +1760,9 @@ public struct UserProfileRoadmapView: View {
             .buttonStyle(.plain)
         }
         .padding(.horizontal, 20)
+        .padding(.top, 10)
         .padding(.bottom, 24)
+        .background(StudioUI.sheetBackground)
     }
     
     private var cognitiveToastView: some View {
@@ -1951,18 +2023,44 @@ public struct UserProfileRoadmapView: View {
         userCognitiveTitle = cognitive.title
         userCognitiveTitleReason = cognitive.reason
         
+        let calculatedRankForDiagnosis = UserRank.calculate(from: newXP)
         if let savedProfile = GameStorageService.shared.loadGlobalCognitiveProfile() {
-            globalProfile = savedProfile
-            globalCognitiveDiagnosis = savedProfile.detailedAnalysis
-        } else if let saved = GameStorageService.shared.loadGlobalCognitiveDiagnosis(), !saved.isEmpty {
-            globalCognitiveDiagnosis = saved
-            globalProfile = GlobalCognitiveProfile(title: "Perfil Cognitivo", summary: "Síntesis acumulada de tus fases jugadas.", detailedAnalysis: saved)
+            if !savedProfile.realWorldImpact.isEmpty && !savedProfile.nextStep.isEmpty {
+                globalProfile = savedProfile
+                globalCognitiveDiagnosis = savedProfile.detailedAnalysis
+            } else if !roundHistory.isEmpty {
+                // Migración de perfiles antiguos (análisis de 3 párrafos sin sección de impacto real):
+                // conserva título, síntesis y primer párrafo, y añade impacto en interacciones y siguiente paso.
+                let localProfile = GeminiAIService.shared.generateLocalCognitiveDiagnosis(history: roundHistory, rank: calculatedRankForDiagnosis)
+                let legacyFirstParagraph = savedProfile.detailedAnalysis
+                    .components(separatedBy: "\n\n")
+                    .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                    .first(where: { !$0.isEmpty })
+                let migrated = GlobalCognitiveProfile(
+                    title: savedProfile.title,
+                    summary: savedProfile.summary,
+                    detailedAnalysis: legacyFirstParagraph ?? localProfile.detailedAnalysis,
+                    realWorldImpact: localProfile.realWorldImpact,
+                    nextStep: localProfile.nextStep,
+                    practicalTips: savedProfile.practicalTips.isEmpty ? localProfile.practicalTips : savedProfile.practicalTips
+                )
+                globalProfile = migrated
+                globalCognitiveDiagnosis = migrated.detailedAnalysis
+                GameStorageService.shared.saveGlobalCognitiveProfile(migrated)
+                GameStorageService.shared.saveGlobalCognitiveDiagnosis(migrated.detailedAnalysis)
+            } else {
+                globalProfile = savedProfile
+                globalCognitiveDiagnosis = savedProfile.detailedAnalysis
+            }
         } else if !roundHistory.isEmpty {
-            let localProfile = GeminiAIService.shared.generateLocalCognitiveDiagnosis(history: roundHistory, rank: currentRank)
+            let localProfile = GeminiAIService.shared.generateLocalCognitiveDiagnosis(history: roundHistory, rank: calculatedRankForDiagnosis)
             globalProfile = localProfile
             globalCognitiveDiagnosis = localProfile.detailedAnalysis
             GameStorageService.shared.saveGlobalCognitiveProfile(localProfile)
             GameStorageService.shared.saveGlobalCognitiveDiagnosis(localProfile.detailedAnalysis)
+        } else if let saved = GameStorageService.shared.loadGlobalCognitiveDiagnosis(), !saved.isEmpty {
+            globalCognitiveDiagnosis = saved
+            globalProfile = GlobalCognitiveProfile(title: "Perfil Cognitivo", summary: "Síntesis acumulada de tus fases jugadas.", detailedAnalysis: saved)
         } else {
             globalProfile = nil
             globalCognitiveDiagnosis = ""
@@ -2340,6 +2438,14 @@ public struct UserProfileRoadmapView: View {
                 parts.append("\n🔍 ANÁLISIS COGNITIVO & APLICACIÓN PRÁCTICA:\n\(analysisText)")
             }
             
+            if let impact = globalProfile?.realWorldImpact, !impact.isEmpty {
+                parts.append("\n🌍 CÓMO IMPACTA EN TUS INTERACCIONES SOCIALES:\n\(impact)")
+            }
+            
+            if let nextStep = globalProfile?.nextStep, !nextStep.isEmpty {
+                parts.append("\n🚀 CÓMO SEGUIR MEJORANDO:\n\(nextStep)")
+            }
+            
             if let tips = globalProfile?.practicalTips, !tips.isEmpty {
                 parts.append("\n💡 CONSEJOS PRÁCTICOS & EJEMPLOS:")
                 for (i, tip) in tips.enumerated() {
@@ -2351,6 +2457,21 @@ public struct UserProfileRoadmapView: View {
                 }
             }
         }
+        
+        var rankLines: [String] = []
+        rankLines.append("Rango: \(currentRank.title.uppercased())")
+        rankLines.append("XP acumulados: \(totalXP) XP")
+        rankLines.append("Progreso de división: \(Int(currentRank.progress * 100))%")
+        rankLines.append("Base de la división: \(currentRank.currentDivisionMinXP) XP")
+        if currentRank.tier == .maestro {
+            rankLines.append("Rango máximo alcanzado")
+        } else {
+            rankLines.append("Faltan \(max(0, currentRank.nextRankXP - totalXP)) XP para el siguiente rango")
+        }
+        rankLines.append("Rondas jugadas: \(totalRoundsPlayed)")
+        rankLines.append("Promedio: \(roundHistory.isEmpty ? "0.0" : String(format: "%.1f", averageGradeOutOf10)) / 10")
+        rankLines.append("Pico máximo: \(roundHistory.isEmpty ? "0" : "\(peakScore)") / 30")
+        parts.append("\n📊 ESTADO DE RANGO Y NIVEL:\n" + rankLines.joined(separator: "\n"))
         
         let fullText = parts.joined(separator: "\n")
         UIPasteboard.general.string = fullText

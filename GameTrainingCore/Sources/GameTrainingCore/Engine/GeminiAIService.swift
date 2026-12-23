@@ -764,14 +764,19 @@ public final class GeminiAIService: @unchecked Sendable {
         
         Axiomas de Redacción:
         1. Invención de Título Conceptual: Bautiza su perfil con un título inédito de 2 a 4 palabras que defina con precisión su firma cognitiva personal deducida de sus respuestas reales. Prohibido reutilizar fórmulas estándar o clichés trillados.
-        2. Síntesis y Profundidad: El análisis debe ser riguroso, elocuente y analítico, estructurado en tres párrafos temáticos coherentes.
+        2. Tres Párrafos en Total (breves y contundentes, 55 a 85 palabras cada uno; nunca más de tres párrafos entre los tres campos):
+           - detailedAnalysis (Párrafo 1 · Patrón y Estilo Asociativo Global): Naturaleza de sus conexiones mentales y trayectoria asociativa a lo largo de los mundos, apoyada en sus respuestas reales.
+           - realWorldImpact (Párrafo 2 · Cómo impacta en sus interacciones sociales): Explica de forma tangible, informativa y motivacional cómo su nivel actual y lo entrenado hasta hoy ya le permiten conversaciones e interacciones más fructíferas. Aterriza el beneficio logrado hasta ahora si lo aplica en la realidad con ocasiones concretas (charla de café, reunión, entrevista, discusión, mensaje, tensión emocional u oportunidad lógica), conectándolo con su patrón, nivel y promedio reales. Nada de promesas vacías ni consejos genéricos: beneficio tangible y estimulante.
+           - nextStep (Párrafo 3 · Cómo seguir mejorando): Recomendación práctica y motivadora para elevar aún más su agilidad conversacional y su rango, específica para su patrón actual.
         3. Consejos de Aplicación Dinámica: Tres directrices prácticas para potenciar su agilidad mental en situaciones reales de alta exigencia comunicativa.
         
         Devuelve EXCLUSIVAMENTE un objeto JSON válido con esta estructura exacta:
         {
           "title": "<titulo_conceptual_inedito_de_2_a_4_palabras_en_mayusculas>",
           "summary": "<sintesis_ejecutiva_de_1_a_2_lineas_concisas>",
-          "detailedAnalysis": "Estructura en exactamente 3 párrafos separados por dos saltos de línea:\\n\\nPárrafo 1 (Patrón y Estilo Asociativo Global): Naturaleza de sus conexiones mentales y trayectoria asociativa a lo largo de los mundos.\\n\\nPárrafo 2 (Aplicación Práctica y Estilo de Respuestas): Manifestación en su vocabulario, consistencia y manejo de marcos.\\n\\nPárrafo 3 (Directriz Estratégica y Consejo de Maestría): Enfoque clave para elevar su agilidad dialéctica al siguiente nivel.",
+          "detailedAnalysis": "<Párrafo 1 (Patrón y Estilo Asociativo Global): Naturaleza de sus conexiones mentales y trayectoria asociativa a lo largo de los mundos.>",
+          "realWorldImpact": "<Párrafo 2 (Impacto tangible en sus interacciones sociales): Beneficios concretos que su nivel actual ya le permite lograr en conversaciones y situaciones reales, lógicas o emocionales.>",
+          "nextStep": "<Párrafo 3 (Cómo seguir mejorando): Recomendación práctica y motivadora para subir su agilidad y su rango.>",
           "practicalTips": [
             {
               "title": "<nombre_de_la_tecnica_o_directriz_1>",
@@ -805,7 +810,7 @@ public final class GeminiAIService: @unchecked Sendable {
             ],
             "generationConfig": [
                 "temperature": 0.4,
-                "maxOutputTokens": 650
+                "maxOutputTokens": 950
             ]
         ]
         
@@ -869,11 +874,16 @@ public final class GeminiAIService: @unchecked Sendable {
                         if tips.isEmpty {
                             tips = self.generateLocalCognitiveDiagnosis(history: history, rank: rank).practicalTips
                         }
+                        let localProfile = self.generateLocalCognitiveDiagnosis(history: history, rank: rank)
+                        let realWorldImpact = (parsedObj["realWorldImpact"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                        let nextStep = (parsedObj["nextStep"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                         GameLogger.engine("🧠 Perfil cognitivo global estructurado con \(tips.count) consejos prácticos generado por Gemini AI (\(model)).")
                         return GlobalCognitiveProfile(
                             title: title.trimmingCharacters(in: .whitespacesAndNewlines),
                             summary: summary.trimmingCharacters(in: .whitespacesAndNewlines),
                             detailedAnalysis: detailed.trimmingCharacters(in: .whitespacesAndNewlines),
+                            realWorldImpact: realWorldImpact.isEmpty ? localProfile.realWorldImpact : realWorldImpact,
+                            nextStep: nextStep.isEmpty ? localProfile.nextStep : nextStep,
                             practicalTips: tips
                         )
                     }
@@ -918,16 +928,16 @@ public final class GeminiAIService: @unchecked Sendable {
         let title: String
         let summary: String
         let p1: String
-        let p2: String
-        let p3: String
+        let impact: String
+        let nextStep: String
         let tips: [PracticalTip]
         
         if avgGrade >= 7.0 {
             title = "Estratega de Tensión y Metáfora"
             summary = "Patrón mental audaz con alta frecuencia de conexiones abstractas que desafían la inercia funcional cotidiana."
             p1 = "A lo largo de las \(totalPhases) fases completadas, tu trayectoria mental destaca por un pensamiento lateral sumamente refinado. Tiendes a ignorar el significado instrumental de las palabras para sumergirte en sus implicaciones atmosféricas, emocionales y conceptuales, construyendo puentes inesperados de alto impacto."
-            p2 = "En tus respuestas prácticas, evitas la trampa del sinónimo inmediato. Donde otros asocian por proximidad física o uso cotidiano, tú buscas fricción dialéctica, ironía o resonancias simbólicas que transforman un concepto mundano en una revelación semántica distintiva."
-            p3 = "Para consolidar tu maestría en los mundos siguientes, sostén esta audacia sin caer en abstracciones herméticas: procura que cada giro conserve una chispa intuitiva inmediata, reforzando tu perfil con una velocidad de verbalización aún más contundente."
+            impact = "En tu día a día este nivel ya se nota: en una sobremesa o en una reunión lees el subtexto de un comentario y respondes con un giro que descoloca y acerca a los demás, transformando charlas planas en conversaciones memorables. Esa agilidad te da ventaja para negociar, romper el hielo o rebajar una tensión emocional con una metáfora precisa. Con tu rango \(rank.title), el beneficio ya es tuyo cada vez que aplicas lo entrenado; solo falta que salga sin esfuerzo."
+            nextStep = "Tu siguiente salto está en la naturalidad y la concisión: entrena el giro en una sola frase, aterrizado en algo cotidiano, para que tu audacia se perciba como claridad y no como juego. Antes de cada conversación relevante fija un objetivo concreto —leer el subtexto, proponer una metáfora o cerrar con humor— y anota después qué giro conectó más. Con tu media actual, la constancia elevará tu rango y afianzará ese reflejo."
             tips = [
                 PracticalTip(
                     title: "1. En Interacción Social: El Subtexto Compartido",
@@ -949,8 +959,8 @@ public final class GeminiAIService: @unchecked Sendable {
             title = "Arquitecto de Contrastes Agudos"
             summary = "Pensamiento dinámico con giros imaginativos sólidos y un balance equilibrado entre intuición y lógica."
             p1 = "Tu patrón mental a lo largo de \(totalPhases) fases demuestra una agilidad sobresaliente y una notable capacidad de contraste semántico. Eres capaz de identificar aristas periféricas de los conceptos y conectarlas con ideas lúcidas que superan la asociación básica."
-            p2 = "Tus respuestas reflejan una mente activa que explora con destreza el contexto y la emoción. Si bien en ocasiones emerges a través de soluciones de apoyo funcional, rápidamente rectificas con giros creativos que demuestran flexibilidad cognitiva y riqueza asociativa."
-            p3 = "El camino hacia las divisiones superiores exige atreverse a abandonar la zona de confort de las asociaciones funcionales: cuando surja un primer impulso evidente, descártalo y verbaliza la relación oculta, paradójica o poética que subyace en el desafío."
+            impact = "Con lo entrenado hasta hoy, tu ventaja aparece cuando una conversación se estanca: donde otros repiten el argumento obvio, tú encuentras un ángulo distinto que reabre el interés y da aire al grupo. En una entrevista, una primera cita o una discusión cotidiana puedes responder a la emoción antes que al dato y proponer una salida inesperada que genera complicidad. Ese es el beneficio real de tu rango \(rank.title): conversaciones más fluidas y memorables."
+            nextStep = "Para subir de nivel, conviértete en coleccionista de giros: ante cada concepto o situación descarta en silencio la primera asociación funcional y prueba la relación paradójica o sensorial que hay detrás. Practica tres minutos al día con objetos cotidianos y lanza un giro en una conversación real, fijándote en la reacción del otro. Si mantienes esa disciplina, tu media superará el 7.0 y tu rango dará el salto."
             tips = [
                 PracticalTip(
                     title: "1. En Conversaciones: Responder al Sentimiento, no al Objeto",
@@ -972,8 +982,8 @@ public final class GeminiAIService: @unchecked Sendable {
             title = "Explorador de Enlaces Laterales"
             summary = "Estructura cognitiva en consolidación, alternando conexiones funcionales con prometedores giros conceptuales."
             p1 = "Con \(totalPhases) fases registradas, tu base de pensamiento lateral se encuentra en pleno proceso de apertura y expansión. Presentas chispas asociativas valiosas que rompen la monotonía, evidenciando un potencial creciente para enlazar nociones divergentes."
-            p2 = "Al evaluar tus elecciones de palabras, se percibe una tensión constante entre el hábito de describir la utilidad de un objeto y la audacia de imaginar escenarios alternativos. Tus mejores puntuaciones surgen precisamente cuando dejas de categorizar y comienzas a contrastar."
-            p3 = "Tu directriz de entrenamiento para los próximos mundos radica en desarticular el primer pensamiento intuitivo: ante un nuevo reto, tómate un micro-segundo para buscar metáforas, efectos colaterales o vínculos emocionales en lugar de partes físicas o acciones convencionales."
+            impact = "Ya tienes una base que se nota fuera del juego: en una charla de grupo o ante un imprevisto puedes salir de la respuesta automática y ofrecer un punto de vista que despierta curiosidad. Aunque aún alternas con lo literal, cada giro que sueltas a tiempo te vuelve más ágil para desactivar un silencio incómodo, defender una idea o aportar humor en el momento justo. Con tu rango \(rank.title), ese es el beneficio tangible de lo entrenado hasta hoy: más recursos para que las interacciones dejen de ser trámites."
+            nextStep = "Tu plan para escalar es simple y exigente: prohíbete responder con la primera idea útil y busca una consecuencia emocional o social de lo que se menciona antes de hablar. Entrena con asociaciones cronometradas y elige cada día una charla donde lanzar al menos un giro inesperado. Repetido con constancia, ese hábito empujará tus notas por encima del 7.0 y hará subir tu rango de forma visible."
             tips = [
                 PracticalTip(
                     title: "1. En Interacción Social: Frenar la Primera Reacción Automática",
@@ -995,8 +1005,8 @@ public final class GeminiAIService: @unchecked Sendable {
             title = "Iniciador de Pensamiento Divergente"
             summary = "Búsqueda activa de superación asociativa sobre una base analítica directa y funcional."
             p1 = "En esta primera etapa de entrenamiento sobre \(totalPhases) fases, tu arquitectura asociativa se apoya principalmente en la relación directa, la lógica formal y la utilidad observable de los conceptos presentados."
-            p2 = "Esta estabilidad lógica constituye un terreno firme, pero el pensamiento lateral premia el desvío deliberado de la norma. Tus respuestas demuestran comprensión precisa, pero aún permanecen próximas a la definición de diccionario del desafío."
-            p3 = "Para elevar significativamente tu nota sobre 4.0 en las fases restantes, oblígate a ignorar la función cotidiana del objeto o término: piensa en su ausencia, en sus ironías sociales o en sus extremos sensoriales. Ese salto transformará tu agilidad verbal."
+            impact = "Tu entrenamiento ya empieza a notarse fuera del juego: cuando frenas la primera respuesta automática y pruebas un ángulo distinto, tus conversaciones ganan frescura y los demás te prestan más atención. En una charla de café, una llamada tensa o una presentación breve, sustituir la descripción obvia por una imagen concreta te ayuda a conectar emocionalmente y a que tu mensaje se recuerde. Con tu rango \(rank.title), ese es el beneficio real que puedes reclamar hoy: pequeñas dosis de pensamiento lateral que enriquecen tus interacciones."
+            nextStep = "Para dar el salto, empieza por un micro-hábito: ante una palabra, imagina el objeto en un lugar absurdo o en su extremo opuesto antes de responder. Practica una ronda corta al día y aplica el giro en una única conversación real, fijándote en cómo cambia la reacción del otro. Con esa repetición saldrás de la asociación de diccionario, tus notas superarán el 4.0 y tu rango \(rank.title) empezará a moverse."
             tips = [
                 PracticalTip(
                     title: "1. En Conversaciones: Salir del Modo Descriptivo",
@@ -1016,11 +1026,13 @@ public final class GeminiAIService: @unchecked Sendable {
             ]
         }
         
-        let detailedAnalysis = "\(p1)\n\n\(p2)\n\n\(p3)"
+        let detailedAnalysis = p1
         return GlobalCognitiveProfile(
             title: title,
             summary: summary,
             detailedAnalysis: detailedAnalysis,
+            realWorldImpact: impact,
+            nextStep: nextStep,
             practicalTips: tips
         )
     }
