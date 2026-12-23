@@ -369,6 +369,25 @@ public enum ArrianeLocalBrain {
             return pick(lines, offset: offset)
         }
 
+        // Suposición sobre su rol ("¿eres X o Y?"): responde en personaje con su
+        // ocupación real, en vez de ignorar la adivinanza y soltar una frase genérica.
+        if raw.contains(" o "), folded.contains(" eres ") || folded.contains(" es ") {
+            let occupation = avatar.occupation.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !occupation.isEmpty, avatar.id != AvatarCatalog.arrianeID {
+                return pick([
+                    "Casi: \(occupation.lowercased()). ¿Lo habrías adivinado o te lo acabas de inventar?",
+                    "No exactamente, pero me gusta el intento: soy \(occupation.lowercased()). ¿Y tú qué eres, adivino o curioso?",
+                    "\(occupation), para que no andes adivinando. ¿Te decepciona o te da más material?"
+                ], offset: offset)
+            }
+        }
+
+        // Cumplido o pullita sobre ella ("espero que tu personalidad sea dulce",
+        // "pareces de las que..."): lo recoge, lo agradece con humor y sigue el juego.
+        if let compliment = complimentReply(for: raw, folded: folded, avatar: avatar, offset: offset) {
+            return compliment
+        }
+
         if turn >= 2 && ConversationHeuristics.containsValidation(raw) {
             return pick(Self.calloutLines, offset: offset)
         }
@@ -462,6 +481,40 @@ public enum ArrianeLocalBrain {
             "Aquí, en \(avatar.location). No es el peor sitio para empezar una charla.",
             "Voy con \(avatar.outfit). Espero que tu conversación esté a la altura.",
             "Tengo la cabeza en \(avatar.activity). Dime algo que me saque de ahí."
+        ]
+    }
+
+    /// Marcadores de cumplido o pullita dirigida a ella. Si el mensaje la menciona y
+    /// contiene uno de estos, se responde en personaje en lugar de ignorar el piropo.
+    private static let complimentMarkers: [String] = [
+        "dulce", "bonita", "linda", "guapa", "hermosa", "preciosa", "divertida",
+        "interesante", "personalidad", "encantadora", "atractiva", "fuerte",
+        "inteligente", "graciosa", "sonrisa", "mirada", "ojos", "carita",
+        "pareces de las", "pareces una", "tienes cara de", "tienes pinta de",
+        "apuesto que", "me caes bien", "me gusta como", "me encanta que", "genial contigo"
+    ]
+
+    private static func complimentReply(
+        for raw: String,
+        folded: String,
+        avatar: AvatarProfile,
+        offset: Int
+    ) -> String? {
+        let words = ConversationHeuristics.wordCount(raw)
+        guard words <= 30 else { return nil }
+        let aboutHer = ["tu", "tus", "te", "ti", "contigo", "usted", "eres", "pareces", "tienes", "tuya", "tuyo"]
+        let tokens = Set(folded.split { $0.isWhitespace || $0.isPunctuation }.map(String.init))
+        guard !tokens.isDisjoint(with: Set(aboutHer)) else { return nil }
+        guard complimentMarkers.contains(where: { folded.contains($0) }) else { return nil }
+        return pick(complimentLines(for: avatar), offset: offset)
+    }
+
+    private static func complimentLines(for avatar: AvatarProfile) -> [String] {
+        [
+            "¿Dulce? Eso no te lo confirmo tan rápido: \(avatar.activity) y se me va lo dulce. Sigue intentándolo, me gusta.",
+            "Me gusta que me lo digas sin rodeos. Aunque entre \(avatar.contextTitle.lowercased()) no soy de piropos fáciles: prefiero que me los ganes.",
+            "Vaya, un cumplido justo ahora. A ver si lo mantienes cuando te ponga a prueba.",
+            "¿Y tú siempre empiezas por el piropo o es que te has venido arriba? Me caes bien igual."
         ]
     }
 
@@ -699,11 +752,24 @@ public enum ConversationResponseCoach {
 
     /// Extrae una respuesta contextual y variada para la pregunta de Arriane.
     /// Evita plantillas repetidas y frases que no tengan relación con el tema.
+    /// Si el avatar es de lugar/custom, prefiere un ejemplo anclado a su escena real.
     public static func suggestion(
         for question: String,
         userResponse: String? = nil,
-        verdict: ConversationTestVerdict? = nil
+        verdict: ConversationTestVerdict? = nil,
+        avatar: AvatarProfile = AvatarCatalog.arriane,
+        excluding alreadyUsed: [String] = []
     ) -> String {
+        // Los avatares de lugar y personalizados tienen sus propios abridores curados:
+        // usarlos como ejemplo es mucho más acertado que una frase genérica de Arriane.
+        // Para los de serie se mantiene el catálogo temático (que ya encaja con su voz).
+        if avatar.origin != .builtIn, !avatar.sampleOpeners.isEmpty {
+            let excluding = [question, userResponse].compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) } + alreadyUsed
+            if let contextual = LocalConversationDebriefer.bestContextualExample(for: avatar, excluding: excluding) {
+                return contextual
+            }
+        }
+
         let folded = ConversationHeuristics.fold(question)
 
         for topic in topicReplies where topic.markers.contains(where: { folded.contains($0) }) {
@@ -723,7 +789,9 @@ public enum ConversationResponseCoach {
     public static func suggestion(
         forPrompt prompt: String?,
         userResponse: String,
-        verdict: ConversationTurnVerdict
+        verdict: ConversationTurnVerdict,
+        avatar: AvatarProfile = AvatarCatalog.arriane,
+        excluding alreadyUsed: [String] = []
     ) -> String {
         let mappedVerdict: ConversationTestVerdict
         switch verdict {
@@ -732,7 +800,7 @@ public enum ConversationResponseCoach {
         case .mejorable: mappedVerdict = .titubeo
         case .sinRespuesta: mappedVerdict = .sinRespuesta
         }
-        let base = suggestion(for: prompt ?? "", userResponse: userResponse, verdict: mappedVerdict)
+        let base = suggestion(for: prompt ?? "", userResponse: userResponse, verdict: mappedVerdict, avatar: avatar, excluding: alreadyUsed)
         if verdict == .mejorable {
             return "Versión más corta y con juego: \(base)"
         }
@@ -814,11 +882,11 @@ public enum LocalConversationDebriefer {
         }
 
         // 1. Detección de retos y evaluación de respuestas
-        let tests = detectTests(messages: messages, mode: mode, sessionAdvanced: outcome.advanced, avatarName: avatar.name)
+        let tests = detectTests(messages: messages, mode: mode, sessionAdvanced: outcome.advanced, avatarName: avatar.name, avatar: avatar)
         let passedTests = tests.filter { $0.verdict == .superado || $0.verdict == .aceptable }.count
         let passedRatio = tests.isEmpty ? 0.5 : Double(passedTests) / Double(tests.count)
-        let openerEvaluation = buildOpenerEvaluation(messages: messages)
-        let turnEvaluations = buildTurnEvaluations(messages: messages, avatarName: avatar.name)
+        let openerEvaluation = buildOpenerEvaluation(messages: messages, avatar: avatar)
+        let turnEvaluations = buildTurnEvaluations(messages: messages, avatarName: avatar.name, avatar: avatar)
         let unansweredCount = tests.filter { $0.verdict == .sinRespuesta }.count
         // Cada reto que quedó sin responder resta puntos explícitos, además de bajar
         // la competencia de retos. Así cortar la llamada sin contestar tiene coste real.
@@ -927,7 +995,7 @@ public enum LocalConversationDebriefer {
         var improvements: [String] = sortedAsc.prefix(2).map { "\($0.title): \($0.note)" }
         if unansweredCount > 0 {
             let example = tests.last(where: { $0.verdict == .sinRespuesta })?.suggestedResponse
-                ?? ConversationResponseCoach.suggestion(for: "", verdict: .sinRespuesta)
+                ?? ConversationResponseCoach.suggestion(for: "", verdict: .sinRespuesta, avatar: avatar)
             let plural = unansweredCount == 1 ? "pregunta" : "preguntas"
             improvements.insert(
                 "Cierre sin respuesta: dejaste \(unansweredCount) \(plural) de \(avatar.name) sin contestar (\(Int(unansweredPenalty)) puntos menos). Aunque no tengas la respuesta perfecta, no cuelgues: devuelve una suposición o una pregunta con juego. Ejemplo: «\(example)»",
@@ -984,6 +1052,54 @@ public enum LocalConversationDebriefer {
         )
     }
 
+    /// Catálogo de abridores contextuales del avatar: primero sus ejemplos curados
+    /// (los que ya apuntan a su lugar/arquetipo) y después un comodín situacional
+    /// que usa su actividad, ropa y escena.
+    public static func contextualOpeners(for avatar: AvatarProfile) -> [String] {
+        let contextualFallback = [
+            "No vengo a vender nada, tranquilo. Esa cara de misterio pide una explicación.",
+            "Te vi \(avatar.activity) y me dio curiosidad: ¿siempre trabajas con esa cara de saber algo?",
+            "Ese outfit no es casualidad. ¿Lo elegiste para impresionar o para que nadie te hable?",
+            "¿Por qué me mientes? Pensaba que estabas de paso y resulta que dominas \(avatar.contextTitle.lowercased())."
+        ]
+        return avatar.sampleOpeners + contextualFallback
+    }
+
+    /// Seguimientos contextuales (segundo mensaje) para este avatar: suposiciones y
+    /// pullitas juguetonas ancladas a su actividad, ropa o escena.
+    public static func contextualFollowUps(for avatar: AvatarProfile) -> [String] {
+        [
+            "Seguro que no es la primera vez que te dicen que \(avatar.activity) se te da bien. ¿Me equivoco?",
+            "Entre \(avatar.contextTitle.lowercased()) y tú, no sé qué me distrae más. A ver si me sacas del lío.",
+            "¿Siempre que \(avatar.activity) te pones esa cara de concentración o es que te estoy poniendo nerviosa?",
+            "Eso de \(avatar.outfit) tiene que tener una historia. ¿Me la cuentas o me la invento yo?"
+        ]
+    }
+
+    /// Elige un ejemplo contextual corto que no repita lo que el usuario ya dijo.
+    /// Se usa para las sugerencias de apertura, turno a turno y retos: en vez de una
+    /// frase genérica, se devuelve algo anclado a la escena real del avatar. Varía
+    /// según el texto excluido para no repetir siempre el mismo ejemplo.
+    public static func bestContextualExample(
+        for avatar: AvatarProfile,
+        excluding texts: [String] = []
+    ) -> String? {
+        let excluded = Set(texts.map { ConversationHeuristics.fold($0.trimmingCharacters(in: .whitespacesAndNewlines)) })
+        var candidates: [String] = []
+        for line in contextualOpeners(for: avatar) + contextualFollowUps(for: avatar) {
+            let clean = line.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !clean.isEmpty,
+                  ConversationHeuristics.wordCount(clean) <= 26,
+                  !ConversationHeuristics.containsSpainLexicon(clean) else { continue }
+            let folded = ConversationHeuristics.fold(clean)
+            guard !excluded.contains(folded) else { continue }
+            candidates.append(clean)
+        }
+        guard !candidates.isEmpty else { return nil }
+        let seed = texts.joined(separator: "|").unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0x7fff_ffff }
+        return candidates[abs(seed) % candidates.count]
+    }
+
     /// Abridores cortos y situacionales para el avatar. Se apoyan en sus ejemplos
     /// curados y descartan el que el usuario ya usó en esta sesión.
     public static func suggestedOpeners(
@@ -996,13 +1112,7 @@ public enum LocalConversationDebriefer {
                 .map { ConversationHeuristics.fold($0.text.trimmingCharacters(in: .whitespacesAndNewlines)) }
         )
         var result: [String] = []
-        let contextualFallback = [
-            "No vengo a vender nada, tranquilo. Esa cara de misterio pide una explicación.",
-            "Te vi \(avatar.activity) y me dio curiosidad: ¿siempre trabajas con esa cara de saber algo?",
-            "Ese outfit no es casualidad. ¿Lo elegiste para impresionar o para que nadie te hable?",
-            "¿Por qué me mientes? Pensaba que estabas de paso y resulta que dominas \(avatar.contextTitle.lowercased())."
-        ]
-        for line in avatar.sampleOpeners + contextualFallback {
+        for line in contextualOpeners(for: avatar) {
             let clean = line.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !clean.isEmpty,
                   ConversationHeuristics.wordCount(clean) <= 20,
@@ -1072,11 +1182,17 @@ public enum LocalConversationDebriefer {
     /// Evalúa el arranque de la conversación: el primer mensaje del usuario (abridor)
     /// y, si existe, el segundo (seguimiento). También se usa como fallback para
     /// sesiones antiguas que no guardaron esta evaluación.
-    public static func openerEvaluation(from messages: [ConversationMessage]) -> ConversationOpenerEvaluation? {
-        buildOpenerEvaluation(messages: messages)
+    public static func openerEvaluation(
+        from messages: [ConversationMessage],
+        avatar: AvatarProfile = AvatarCatalog.arriane
+    ) -> ConversationOpenerEvaluation? {
+        buildOpenerEvaluation(messages: messages, avatar: avatar)
     }
 
-    private static func buildOpenerEvaluation(messages: [ConversationMessage]) -> ConversationOpenerEvaluation? {
+    private static func buildOpenerEvaluation(
+        messages: [ConversationMessage],
+        avatar: AvatarProfile = AvatarCatalog.arriane
+    ) -> ConversationOpenerEvaluation? {
         let userTexts = messages
             .filter { $0.speaker == .user && !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
             .map { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -1086,7 +1202,7 @@ public enum LocalConversationDebriefer {
         let openerNoteText = openerNote(for: opener, verdict: openerVerdict)
         let openerSuggestionText = openerVerdict == .solida
             ? nil
-            : openerSuggestion(for: opener, verdict: openerVerdict)
+            : openerSuggestion(for: opener, verdict: openerVerdict, avatar: avatar)
 
         var secondText: String?
         var secondVerdict: ConversationTurnVerdict?
@@ -1101,7 +1217,7 @@ public enum LocalConversationDebriefer {
             secondNoteText = secondOpenerNote(for: second, verdict: verdict)
             secondSuggestionText = verdict == .solida
                 ? nil
-                : secondOpenerSuggestion(for: second, verdict: verdict)
+                : secondOpenerSuggestion(for: second, verdict: verdict, avatar: avatar)
         }
 
         return ConversationOpenerEvaluation(
@@ -1172,6 +1288,8 @@ public enum LocalConversationDebriefer {
         // Un abridor gracioso, pícaro o absurdo vale oro aunque sea corto.
         if hasHumor || tease { return .solida }
         if creative && words <= 32 { return .solida }
+        // "¿Eres X o Y?" / "¿X o Y?" es una suposición juguetona sobre ella: buen abridor.
+        if questions == 1 && text.contains(" o ") && words <= 26 { return .solida }
         if situational && questions >= 1 && words <= 30 { return .solida }
         if words < 3 { return .mejorable }
         return .correcta
@@ -1243,7 +1361,16 @@ public enum LocalConversationDebriefer {
         }
     }
 
-    private static func openerSuggestion(for text: String, verdict: ConversationTurnVerdict) -> String {
+    private static func openerSuggestion(
+        for text: String,
+        verdict: ConversationTurnVerdict,
+        avatar: AvatarProfile
+    ) -> String {
+        // Ejemplo anclado a la escena real del avatar (su arquetipo, actividad, ropa),
+        // no una frase genérica que no tiene nada que ver con el lugar.
+        if let contextual = bestContextualExample(for: avatar, excluding: [text]) {
+            return contextual
+        }
         let folded = ConversationHeuristics.fold(text)
         if ConversationHeuristics.containsValidation(text) {
             return "Apuesto a que hoy viniste a impresionar y no a pasar desapercibido. ¿Acierto?"
@@ -1293,7 +1420,16 @@ public enum LocalConversationDebriefer {
         }
     }
 
-    private static func secondOpenerSuggestion(for text: String, verdict: ConversationTurnVerdict) -> String {
+    private static func secondOpenerSuggestion(
+        for text: String,
+        verdict: ConversationTurnVerdict,
+        avatar: AvatarProfile
+    ) -> String {
+        // Un seguimiento concreto anclado a la escena del avatar, en vez de un consejo
+        // meta ("dale un giro más ambiguo") que no sirve de ejemplo real.
+        if let contextual = bestContextualExample(for: avatar, excluding: [text]) {
+            return contextual
+        }
         let folded = ConversationHeuristics.fold(text)
         if ConversationHeuristics.containsValidation(text) {
             return "Uy, exigente. Me gusta. ¿Seguimos jugando?"
@@ -1315,18 +1451,24 @@ public enum LocalConversationDebriefer {
     /// Reconstruye la lectura turno a turno para sesiones antiguas que no la guardaron.
     public static func turnEvaluations(
         from messages: [ConversationMessage],
-        avatarName: String = AvatarCatalog.arriane.name
+        avatarName: String = AvatarCatalog.arriane.name,
+        avatar: AvatarProfile = AvatarCatalog.arriane
     ) -> [ConversationTurnEvaluation] {
-        buildTurnEvaluations(messages: messages, avatarName: avatarName)
+        buildTurnEvaluations(messages: messages, avatarName: avatarName, avatar: avatar)
     }
 
     private static func buildTurnEvaluations(
         messages: [ConversationMessage],
-        avatarName: String = AvatarCatalog.arriane.name
+        avatarName: String = AvatarCatalog.arriane.name,
+        avatar: AvatarProfile = AvatarCatalog.arriane
     ) -> [ConversationTurnEvaluation] {
         var result: [ConversationTurnEvaluation] = []
         var lastArriane: String?
         var turnIndex = 0
+        // Para que cada ejemplo sea distinto y no repita algo que el usuario ya dijo.
+        let usedUserTexts = messages
+            .filter { $0.speaker == .user }
+            .map { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) }
 
         for message in messages {
             let text = message.text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1350,7 +1492,9 @@ public enum LocalConversationDebriefer {
                     suggestedResponse: ConversationResponseCoach.suggestion(
                         forPrompt: lastArriane,
                         userResponse: text,
-                        verdict: verdict
+                        verdict: verdict,
+                        avatar: avatar,
+                        excluding: usedUserTexts
                     )
                 ))
             }
@@ -1429,11 +1573,15 @@ public enum LocalConversationDebriefer {
         messages: [ConversationMessage],
         mode: ConversationMode,
         sessionAdvanced: Bool = false,
-        avatarName: String = AvatarCatalog.arriane.name
+        avatarName: String = AvatarCatalog.arriane.name,
+        avatar: AvatarProfile = AvatarCatalog.arriane
     ) -> [ConversationTestEvent] {
         var result: [ConversationTestEvent] = []
         let indexed = Array(messages.enumerated())
         var usedQuestionIndexes = Set<Int>()
+        let usedUserTexts = messages
+            .filter { $0.speaker == .user }
+            .map { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) }
 
         for (index, message) in indexed where message.speaker == .arriane && result.count < 6 {
             guard !message.isInterrupted else { continue }
@@ -1489,7 +1637,7 @@ public enum LocalConversationDebriefer {
                 response: response,
                 verdict: verdict,
                 note: note,
-                suggestedResponse: ConversationResponseCoach.suggestion(for: question, userResponse: response, verdict: verdict)
+                suggestedResponse: ConversationResponseCoach.suggestion(for: question, userResponse: response, verdict: verdict, avatar: avatar, excluding: usedUserTexts)
             ))
             usedQuestionIndexes.insert(index)
         }
@@ -1522,7 +1670,7 @@ public enum LocalConversationDebriefer {
                     response: nil,
                     verdict: .sinRespuesta,
                     note: "La sesión terminó justo después de esta pregunta. Colgar sin contestar resta puntos: no hace falta la respuesta perfecta; una frase breve con calma y una pregunta de vuelta ya mantiene el marco.",
-                    suggestedResponse: ConversationResponseCoach.suggestion(for: question, userResponse: nil, verdict: .sinRespuesta)
+                    suggestedResponse: ConversationResponseCoach.suggestion(for: question, userResponse: nil, verdict: .sinRespuesta, avatar: avatar, excluding: usedUserTexts)
                 ))
             }
         }

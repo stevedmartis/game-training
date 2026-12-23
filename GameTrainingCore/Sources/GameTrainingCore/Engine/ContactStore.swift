@@ -18,7 +18,7 @@ public final class ContactStore: @unchecked Sendable {
             return []
         }
         let sanitized = decoded.map { record -> ContactRecord in
-            let fixed = record.avatar.sanitizedVoice()
+            let fixed = record.avatar.sanitizedVoice().sanitizedLocationAge()
             guard fixed != record.avatar else { return record }
             return ContactRecord(avatar: fixed, locationID: record.locationID, savedAt: record.savedAt)
         }
@@ -38,7 +38,8 @@ public final class ContactStore: @unchecked Sendable {
     @discardableResult
     public func save(avatar: AvatarProfile, locationID: String? = nil, savedAt: Date = Date()) -> ContactRecord {
         var contacts = loadContacts()
-        let record = ContactRecord(avatar: avatar, locationID: locationID ?? avatar.locationID, savedAt: savedAt)
+        let sanitized = avatar.sanitizedVoice().sanitizedLocationAge()
+        let record = ContactRecord(avatar: sanitized, locationID: locationID ?? sanitized.locationID, savedAt: savedAt)
         contacts.removeAll { $0.avatarID == record.avatarID }
         contacts.insert(record, at: 0)
         saveContacts(contacts)

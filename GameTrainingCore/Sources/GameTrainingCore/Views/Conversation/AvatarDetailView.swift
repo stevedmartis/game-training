@@ -177,24 +177,11 @@ struct AvatarDetailView: View {
         .frame(maxWidth: .infinity)
         .background(
             RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [avatar.palette.backdropTop.color, avatar.palette.backdropBottom.color],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
+                .fill(StudioUI.cardSurface)
         )
         .overlay(
             RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .stroke(
-                    LinearGradient(
-                        colors: [avatar.palette.accent.color.opacity(0.55), avatar.palette.accentSecondary.color.opacity(0.35)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 1
-                )
+                .stroke(StudioUI.subtleBorder, lineWidth: 1)
         )
     }
 
@@ -203,10 +190,10 @@ struct AvatarDetailView: View {
     private var contextCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             sectionHeader(title: "CONTEXTO Y ESCENA", icon: "mappin.and.ellipse")
-            contextRow(icon: "mappin.circle.fill", title: "Lugar", value: avatar.location, tint: avatar.palette.accent.color)
-            contextRow(icon: "figure.walk", title: "Actividad", value: avatar.activity, tint: StudioUI.accentCyan)
-            contextRow(icon: "tshirt.fill", title: "Ropa", value: avatar.outfit, tint: StudioUI.amberGold)
-            contextRow(icon: "text.quote", title: "Situación", value: avatar.situation, tint: StudioUI.arrianeRose)
+            contextRow(icon: "mappin.circle.fill", title: "Lugar", value: avatar.location, tint: StudioUI.secondaryWhite)
+            contextRow(icon: "figure.walk", title: "Actividad", value: avatar.activity, tint: StudioUI.secondaryWhite)
+            contextRow(icon: "tshirt.fill", title: "Ropa", value: avatar.outfit, tint: StudioUI.secondaryWhite)
+            contextRow(icon: "text.quote", title: "Situación", value: avatar.situation, tint: StudioUI.secondaryWhite)
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -249,7 +236,7 @@ struct AvatarDetailView: View {
                 icon: "bubble.left.and.bubble.right.fill",
                 title: "Escena actual",
                 value: contactSceneText(stage),
-                tint: StudioUI.accentCyan
+                tint: StudioUI.secondaryWhite
             )
             contextRow(
                 icon: "camera.fill",
@@ -261,13 +248,13 @@ struct AvatarDetailView: View {
                 icon: "mappin.circle.fill",
                 title: "Se conocieron en",
                 value: locationName,
-                tint: avatar.palette.accent.color
+                tint: StudioUI.secondaryWhite
             )
             if let agreed = profile.agreedNextStep, !agreed.isEmpty {
-                contextRow(icon: "handshake.fill", title: "Lo que quedaron", value: agreed, tint: StudioUI.amberGold)
+                contextRow(icon: "handshake.fill", title: "Lo que quedaron", value: agreed, tint: StudioUI.secondaryWhite)
             }
             if let recap = profile.sessionRecaps.last, !recap.isEmpty {
-                contextRow(icon: "clock.arrow.circlepath", title: "Última charla", value: recap, tint: StudioUI.arrianeRose)
+                contextRow(icon: "clock.arrow.circlepath", title: "Última charla", value: recap, tint: StudioUI.secondaryWhite)
             }
             if !profile.openThreads.isEmpty {
                 contextRow(icon: "list.bullet", title: "Pendientes", value: profile.openThreads.joined(separator: " · "), tint: StudioUI.secondaryWhite)
@@ -275,11 +262,8 @@ struct AvatarDetailView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .fill(LinearGradient(colors: [StudioUI.successGreen.opacity(0.10), StudioUI.cardSurface], startPoint: .topLeading, endPoint: .bottomTrailing))
-        )
-        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(StudioUI.successGreen.opacity(0.32), lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(StudioUI.cardSurface))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(StudioUI.successGreen.opacity(0.28), lineWidth: 1))
     }
 
     private func contactSceneText(_ stage: RelationshipStage) -> String {
@@ -883,18 +867,12 @@ struct AvatarDetailView: View {
                     Image(systemName: "waveform.and.mic")
                         .font(.system(size: 15, weight: .black))
                 }
-                .foregroundColor(.black)
+                .foregroundColor(StudioUI.primaryButtonForeground)
                 .padding(.horizontal, 20)
                 .padding(.vertical, 15)
-                .background(
-                    LinearGradient(
-                        colors: [avatar.palette.accent.color, StudioUI.arrianeCoral],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    )
-                )
+                .background(StudioUI.primaryButtonBackground)
                 .clipShape(Capsule())
-                .shadow(color: avatar.palette.accent.color.opacity(0.4), radius: 14, x: 0, y: 6)
+                .shadow(color: Color.white.opacity(0.18), radius: 14, x: 0, y: 6)
             }
             .buttonStyle(.plain)
 

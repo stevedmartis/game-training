@@ -12,13 +12,13 @@ public enum ConversationSessionExporter {
     ) -> String {
         let debrief = presentation.debrief
         let snapshots = [presentation.avatarSnapshot].compactMap { $0 }
-        let resolvedAvatarName = avatarName
-            ?? AvatarDirectory.profile(id: presentation.avatarID, snapshots: snapshots)?.name
-            ?? presentation.avatarID.capitalized
+        let resolvedAvatar = AvatarDirectory.profile(id: presentation.avatarID, snapshots: snapshots) ?? AvatarCatalog.defaultAvatar
+        let resolvedAvatarName = avatarName ?? resolvedAvatar.name
         let turnEvaluations = debrief.turnEvaluations.isEmpty
             ? LocalConversationDebriefer.turnEvaluations(
                 from: presentation.transcript,
-                avatarName: resolvedAvatarName
+                avatarName: resolvedAvatarName,
+                avatar: resolvedAvatar
             )
             : debrief.turnEvaluations
         var lines: [String] = []
@@ -88,7 +88,7 @@ public enum ConversationSessionExporter {
         }
 
         let openerEvaluation = debrief.openerEvaluation
-            ?? LocalConversationDebriefer.openerEvaluation(from: presentation.transcript)
+            ?? LocalConversationDebriefer.openerEvaluation(from: presentation.transcript, avatar: resolvedAvatar)
         if let opener = openerEvaluation {
             lines.append("")
             lines.append("EVALUACIÓN DE APERTURA")
@@ -152,7 +152,7 @@ public enum ConversationSessionExporter {
                 lines.append("  Análisis: \(test.note)")
                 let suggestion = (test.suggestedResponse ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                 let resolvedSuggestion = suggestion.isEmpty
-                    ? ConversationResponseCoach.suggestion(for: test.question, userResponse: test.response, verdict: test.verdict)
+                    ? ConversationResponseCoach.suggestion(for: test.question, userResponse: test.response, verdict: test.verdict, avatar: resolvedAvatar)
                     : suggestion
                 if !resolvedSuggestion.isEmpty {
                     lines.append("  Respuesta sugerida: \(resolvedSuggestion)")

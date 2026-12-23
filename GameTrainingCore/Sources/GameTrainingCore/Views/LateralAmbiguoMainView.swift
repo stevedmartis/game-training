@@ -97,11 +97,11 @@ public struct LateralAmbiguoMainView: View {
     
     private func phasePerformanceTier(for grade: Double) -> (color: Color, icon: String) {
         if grade >= 7.0 {
-            return (StudioUI.accentCyan, "sparkles")
+            return (StudioUI.primaryWhite, "sparkles")
         } else if grade >= 5.0 {
-            return (Color(red: 0.25, green: 0.60, blue: 1.0), "bolt.fill")
+            return (StudioUI.secondaryWhite, "bolt.fill")
         } else if grade >= 4.0 {
-            return (Color(red: 0.40, green: 0.45, blue: 0.95), "arrow.triangle.2.circlepath")
+            return (StudioUI.mutedWhite, "arrow.triangle.2.circlepath")
         } else {
             return (StudioUI.recordRed, "exclamationmark.circle.fill")
         }
@@ -1154,15 +1154,9 @@ public struct LateralAmbiguoMainView: View {
                             }
                             .padding(.horizontal, 20)
                             .padding(.vertical, 14)
-                            .background(
-                                LinearGradient(
-                                    colors: [StudioUI.amberGold, Color(red: 1.0, green: 0.84, blue: 0.0)],
-                                    startPoint: .leading,
-                                    endPoint: .trailing
-                                )
-                            )
+                            .background(StudioUI.primaryButtonBackground)
                             .clipShape(Capsule())
-                            .shadow(color: StudioUI.amberGold.opacity(0.55), radius: 14, x: 0, y: 6)
+                            .shadow(color: Color.white.opacity(0.16), radius: 12, x: 0, y: 5)
                         }
                         .buttonStyle(.plain)
                         .padding(.horizontal, 18)
@@ -1313,15 +1307,9 @@ public struct LateralAmbiguoMainView: View {
                             }
                             .padding(.horizontal, 18)
                             .padding(.vertical, 14)
-                            .background(
-                                LinearGradient(
-                                    colors: [StudioUI.accentCyan, Color(red: 0.0, green: 0.95, blue: 0.75)],
-                                    startPoint: .leading,
-                                    endPoint: .trailing
-                                )
-                            )
+                            .background(StudioUI.primaryButtonBackground)
                             .clipShape(Capsule())
-                            .shadow(color: StudioUI.accentCyan.opacity(0.45), radius: 14, x: 0, y: 6)
+                            .shadow(color: Color.white.opacity(0.16), radius: 12, x: 0, y: 5)
                         }
                         .buttonStyle(.plain)
                     }
@@ -1540,11 +1528,11 @@ public struct LateralAmbiguoMainView: View {
                                     VStack(alignment: .leading, spacing: 4) {
                                         HStack(spacing: 5) {
                                             Circle()
-                                                .fill(Color(red: 1.0, green: 0.35, blue: 0.6))
+                                                .fill(StudioUI.amberGold)
                                                 .frame(width: 5, height: 5)
                                             Text("ELLA (TEST CON '\(item.concept.uppercased())'):")
                                                 .font(.system(size: 9, weight: .black, design: .monospaced))
-                                                .foregroundColor(Color(red: 1.0, green: 0.45, blue: 0.7))
+                                                .foregroundColor(StudioUI.amberGold)
                                         }
                                         Text("“\(shitTest.question)”")
                                             .font(.system(size: 12, weight: .semibold, design: .rounded))
@@ -1554,11 +1542,11 @@ public struct LateralAmbiguoMainView: View {
                                     }
                                     .padding(10)
                                     .frame(maxWidth: .infinity, alignment: .leading)
-                                    .background(Color(red: 1.0, green: 0.2, blue: 0.5).opacity(0.08))
+                                    .background(StudioUI.amberGold.opacity(0.08))
                                     .cornerRadius(8)
                                     .overlay(
                                         RoundedRectangle(cornerRadius: 8)
-                                            .stroke(Color(red: 1.0, green: 0.3, blue: 0.6).opacity(0.3), lineWidth: 0.8)
+                                            .stroke(StudioUI.amberGold.opacity(0.3), lineWidth: 0.8)
                                     )
                                     
                                     // Tu Respuesta Alfa (debe contener la palabra clave de respuesta)
@@ -1608,13 +1596,7 @@ public struct LateralAmbiguoMainView: View {
                         .foregroundColor(.black)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
-                        .background(
-                            LinearGradient(
-                                colors: [StudioUI.accentCyan, Color(red: 0.0, green: 0.95, blue: 0.75)],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                        )
+                        .background(StudioUI.primaryButtonBackground)
                         .clipShape(Capsule())
                 }
                 .padding(.bottom, 8)
@@ -1670,13 +1652,7 @@ public struct LateralAmbiguoMainView: View {
                     .foregroundColor(.black)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 10)
-                    .background(
-                        LinearGradient(
-                            colors: [StudioUI.accentCyan, Color(red: 0.0, green: 0.95, blue: 0.75)],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                    )
+                    .background(StudioUI.primaryButtonBackground)
                     .cornerRadius(8)
                 }
                 
@@ -2192,9 +2168,9 @@ public struct LateralAmbiguoMainView: View {
         if grade >= 7.0 {
             return StudioUI.accentCyan
         } else if grade >= 5.0 {
-            return Color(red: 0.25, green: 0.60, blue: 1.0)
+            return StudioUI.secondaryWhite
         } else if grade >= 4.0 {
-            return Color(red: 0.40, green: 0.45, blue: 0.95)
+            return StudioUI.mutedWhite
         } else {
             return StudioUI.recordRed
         }

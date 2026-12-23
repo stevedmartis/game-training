@@ -96,6 +96,27 @@ public final class ConversationViewModel: ObservableObject {
         knownAvatars.first(where: { $0.id == selectedAvatarID }) ?? AvatarCatalog.defaultAvatar
     }
 
+    /// Nombre visible del usuario para la barra superior y el drawer.
+    /// Se toma del primer avatar que ya conoce el nombre (el usuario se presentó en
+    /// alguna conversación); si todavía no se conoce, se usa el nombre por defecto.
+    public var displayUserName: String {
+        let candidates = AvatarCatalog.builtInAvatars + customAvatars + contactAvatars
+        for avatar in candidates {
+            if let name = store.loadMemory(avatarID: avatar.id).userName?.trimmingCharacters(in: .whitespacesAndNewlines),
+               !name.isEmpty {
+                return name.uppercased()
+            }
+        }
+        return "DAN MARTIS"
+    }
+
+    /// Iniciales del usuario para el círculo de la barra superior (máx. 2 letras).
+    public var userInitials: String {
+        let words = displayUserName.split(separator: " ").prefix(2)
+        let letters = words.compactMap { $0.first }
+        return String(letters).uppercased()
+    }
+
     /// True si el avatar activo es un encuentro efímero de lugar que aún no es contacto.
     public var isEphemeralEncounterSelected: Bool {
         guard let profile = knownAvatars.first(where: { $0.id == selectedAvatarID }) else { return false }

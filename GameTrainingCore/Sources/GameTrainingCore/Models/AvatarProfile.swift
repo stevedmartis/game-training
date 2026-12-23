@@ -670,6 +670,15 @@ public struct AvatarProfile: Identifiable, Codable, Sendable, Equatable, Hashabl
         return rebuilt(voiceName: resolved)
     }
 
+    /// Mantiene a los avatares de lugar/contacto dentro del rango juvenil 18–25,
+    /// incluso si vienen de datos guardados con un catálogo anterior.
+    public func sanitizedLocationAge() -> AvatarProfile {
+        guard origin == .locationEncounter || origin == .contact else { return self }
+        let clamped = Swift.min(Swift.max(age, LocationCatalog.castAgeRange.lowerBound), LocationCatalog.castAgeRange.upperBound)
+        guard clamped != age else { return self }
+        return rebuilt(age: clamped)
+    }
+
     /// Texto de contexto listo para el prompt de sistema.
     public var promptContextBlock: String {
         """

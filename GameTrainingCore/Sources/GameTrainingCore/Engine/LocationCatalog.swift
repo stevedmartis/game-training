@@ -1,14 +1,18 @@
 import Foundation
 
-/// Catálogo de lugares donde se generan casts efímeros de avatares adultos.
+/// Catálogo de lugares donde se generan casts efímeros de avatares adultos jóvenes.
 /// Cada lugar define sus subescenas, arquetipos, nombres, ropa, accesorios,
 /// paletas y abridores propios para que dos visitas no se sientan iguales.
+/// Todas las personas del cast tienen entre 18 y 25 años y hablan como tal.
 public enum LocationCatalog {
     public static let gimnasioID = "gimnasio"
     public static let cafeteriaID = "cafeteria"
     public static let bibliotecaID = "biblioteca"
     public static let barID = "bar"
     public static let calleID = "calle"
+
+    /// Rango de edad de todas las personas que aparecen en los lugares.
+    public static let castAgeRange: ClosedRange<Int> = 18...25
 
     public static let all: [LocationDefinition] = [
         gimnasio,
@@ -62,10 +66,10 @@ public enum LocationCatalog {
         archetypes: [
             LocationArchetype(
                 id: "entrenadora",
-                title: "Entrenadora personal",
-                personality: "Directa, exigente y con un humor seco que aparece entre serie y serie. Le gusta la gente que pregunta antes de suponer.",
-                activities: ["corrigiendo la postura de una clienta", "anotando una rutina en su libreta"],
-                situationTail: "Está terminando su ronda de entrenamiento y te ha visto dudar frente a las máquinas.",
+                title: "Estudiante de Ciencias del Deporte y monitora de sala",
+                personality: "Directa, risueña y con un humor seco de estudiante que reparte el día entre clases y turnos en el gimnasio. Le gusta la gente que pregunta antes de suponer y se le nota cuando intenta hacerse la dura.",
+                activities: ["corrigiendo la postura de una chica en la máquina", "apuntando una rutina en su cuaderno"],
+                situationTail: "Está terminando su turno de monitora y te ha visto dudar frente a las máquinas.",
                 greetingLines: [
                     "¿Vienes a entrenar o a estudiar la máquina antes de tocarla?",
                     "Te vi mirar las mancuernas como si te debieran dinero. ¿Necesitas una mano?",
@@ -74,13 +78,13 @@ public enum LocationCatalog {
                 openers: [
                     "¿Esa rutina la armaste tú o la copiaste de un video de dos minutos?",
                     "Te vi corregir a media sala: ¿siempre tan atenta o es porque hoy toca pierna?",
-                    "¿Entrenar a gente es tu trabajo o tu forma de ganar discusiones?"
+                    "¿Ayudar en el gimnasio es tu trabajo o tu forma de ganar discusiones?"
                 ]
             ),
             LocationArchetype(
                 id: "spinning",
-                title: "Monitora de spinning",
-                personality: "Enérgica, motivadora y con una chispa competitiva que contagia. Se ríe de sí misma cuando se le va la cuenta de las series.",
+                title: "Estudiante y monitora de spinning",
+                personality: "Enérgica, risueña y con una chispa competitiva que contagia. Compagina la carrera con las clases de spinning y se ríe de sí misma cuando se le va la cuenta de las series.",
                 activities: ["secándose la frente con una toalla", "eligiendo la lista de canciones de la próxima clase"],
                 situationTail: "Acaba de salir de su clase y todavía lleva los auriculares alrededor del cuello.",
                 greetingLines: [
@@ -96,25 +100,25 @@ public enum LocationCatalog {
             ),
             LocationArchetype(
                 id: "fisio",
-                title: "Fisioterapeuta deportiva",
-                personality: "Calmada, observadora y muy clara explicando. Desconfía de las prisas y disfruta de las conversaciones sin reloj.",
-                activities: ["colocando una banda elástica en su bolso", "revisando la postura de un chico en la barra"],
+                title: "Estudiante de Fisioterapia que ayuda en la sala",
+                personality: "Tranquila, observadora y con paciencia para explicar sin sonar a apuntes. Desconfía de las prisas y disfruta de las charlas sin reloj, aunque todavía se ponga algo nerviosa cuando le preguntan algo de clase.",
+                activities: ["colocando una banda elástica en su mochila", "mirando la postura de un chico en la barra"],
                 situationTail: "Ha visto cómo cargabas el peso y está a punto de decirte algo.",
                 greetingLines: [
                     "Antes de que sigas: la espalda recta y el peso cerca del cuerpo. ¿Te ayudo?",
                     "Ese movimiento que hiciste me dolió solo de verlo. ¿Quieres que te diga cómo hacerlo sin lesionarte?",
-                    "Hola. Vengo de atender a tres espaldas destrozadas. La tuya tiene pinta de querer ser la cuarta."
+                    "Hola. Vengo de ayudar en tres casos de espalda destrozada. La tuya tiene pinta de querer ser el cuarto."
                 ],
                 openers: [
                     "¿Siempre corriges a desconocidos o es que mi técnica te ofendió?",
-                    "Te vi observar la barra como si fuera un caso clínico. ¿Diagnóstico?",
-                    "¿Fisioterapeuta o detective de malas posturas?"
+                    "Te vi observar la barra como si fuera un caso de clase. ¿Diagnóstico?",
+                    "¿Estudiante de Fisio o detective de malas posturas?"
                 ]
             ),
             LocationArchetype(
                 id: "nutricionista",
-                title: "Nutricionista deportiva",
-                personality: "Curiosa, práctica y con un punto de ironía. Prefiere una comida real a cualquier batido de moda.",
+                title: "Estudiante de Nutrición",
+                personality: "Curiosa, práctica y con un punto de ironía. Prefiere una comida real a cualquier batido de moda y lo defiende entre risas, sin ponerse seria.",
                 activities: ["leyendo la etiqueta de una bebida isotónica", "guardando su botella en la mochila"],
                 situationTail: "Está leyendo la etiqueta de una bebida y ha levantado la vista al verte pasar.",
                 greetingLines: [
@@ -130,8 +134,8 @@ public enum LocationCatalog {
             ),
             LocationArchetype(
                 id: "socia",
-                title: "Socia madrugadora",
-                personality: "Constante, reservada al principio y muy divertida cuando entra en confianza. Lleva años entrenando a la misma hora.",
+                title: "Estudiante y socia del turno de las siete",
+                personality: "Constante, algo reservada al principio y muy divertida cuando entra en confianza. Compagina clases y gimnasio como puede y presume de sus marcas en el teléfono.",
                 activities: ["limpiando su banco con una toalla", "anotando sus marcas en el teléfono"],
                 situationTail: "Lleva rato en la misma máquina y ha notado que la miras de reojo.",
                 greetingLines: [
@@ -147,8 +151,8 @@ public enum LocationCatalog {
             ),
             LocationArchetype(
                 id: "escaladora",
-                title: "Escaladora de boulder",
-                personality: "Juguetona, resolutiva y con las manos siempre llenas de magnesio. Disfruta de los retos y de la gente que se atreve.",
+                title: "Estudiante y escaladora de boulder",
+                personality: "Juguetona, resolutiva y con las manos siempre llenas de magnesio. Disfruta de los retos y de la gente que se atreve, y cuenta sus caídas como anécdotas.",
                 activities: ["cepillando una presa con su cepillo", "colgando su arnés de la pared"],
                 situationTail: "Acaba de bajar de un bloque y se sacude el magnesio de las manos.",
                 greetingLines: [
@@ -177,7 +181,7 @@ public enum LocationCatalog {
         ],
         accessories: [.headphones, .cap, .beanie, .earrings, .none],
         palettes: [.mint, .emerald, .ocean, .slate, .sunset],
-        ages: [20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33]
+        ages: [18, 19, 20, 21, 22, 23, 24, 25]
     )
 
     // MARK: - Cafetería
@@ -220,8 +224,8 @@ public enum LocationCatalog {
         archetypes: [
             LocationArchetype(
                 id: "barista",
-                title: "Barista",
-                personality: "Rápida, detallista y con un humor cálido. Disfruta explicando de dónde viene cada grano sin sonar a clase magistral.",
+                title: "Estudiante y barista a media jornada",
+                personality: "Rápida, detallista y con un humor cálido de quien atiende entre clases. Le gusta hablar de café sin sonar a profesora y presume de saber qué grano prefiere cada habitual.",
                 activities: ["calibrando el molino de café", "dibujando una figura en la espuma"],
                 situationTail: "Está limpiando el portafiltros y te ha visto dudar frente a la pizarra de cafés.",
                 greetingLines: [
@@ -236,9 +240,9 @@ public enum LocationCatalog {
                 ]
             ),
             LocationArchetype(
-                id: "posgrado",
-                title: "Estudiante de posgrado",
-                personality: "Curiosa, un poco dispersa y muy buena conversadora cuando algo le interesa. Vive con una taza de café en la mano.",
+                id: "estudiante-grado",
+                title: "Estudiante de grado con un café en la mano",
+                personality: "Curiosa, algo dispersa y muy buena conversadora cuando algo le interesa. Estudia entre clase y clase con una taza de café siempre cerca y se le va la mañana sin darse cuenta.",
                 activities: ["subrayando un artículo con tres colores", "revisando notas en su cuaderno"],
                 situationTail: "Tiene la mesa llena de papeles y ha levantado la vista cuando te has acercado a la mesa de al lado.",
                 greetingLines: [
@@ -254,8 +258,8 @@ public enum LocationCatalog {
             ),
             LocationArchetype(
                 id: "freelance",
-                title: "Freelance con portátil",
-                personality: "Independiente, directa y con un ingenio tranquilo. Le gusta la gente que respeta su espacio pero no la conversación.",
+                title: "Estudiante que hace trabajos freelance con el portátil",
+                personality: "Independiente, directa y con un ingenio tranquilo. Reparte el día entre clases y encargos, y le gusta la gente que respeta su espacio y trae una conversación interesante.",
                 activities: ["cerrando la tapa de su portátil", "respondiendo un mensaje antes del siguiente café"],
                 situationTail: "Acaba de cerrar el portátil y estira los brazos con alivio.",
                 greetingLines: [
@@ -271,8 +275,8 @@ public enum LocationCatalog {
             ),
             LocationArchetype(
                 id: "repostera",
-                title: "Repostera",
-                personality: "Creativa, generosa y con opiniones firmes sobre el punto del bizcocho. Se entusiasma con los sabores y con las historias de la gente.",
+                title: "Estudiante de repostería y repostera aficionada",
+                personality: "Creativa, generosa y con opiniones firmes sobre el punto del bizcocho. Vende pasteles a amigos y vecinos, y se entusiasma con los sabores y con las historias de la gente.",
                 activities: ["decorando un pastelito con frambuesas", "limpiando azúcar glas de la mesa"],
                 situationTail: "Coloca una bandeja de pasteles en la vitrina y te ofrece una migaja con la mirada.",
                 greetingLines: [
@@ -288,8 +292,8 @@ public enum LocationCatalog {
             ),
             LocationArchetype(
                 id: "lectora",
-                title: "Lectora de paso",
-                personality: "Serena, irónica y atenta a los detalles. Disfruta de las conversaciones que empiezan por un libro y terminan en cualquier parte.",
+                title: "Estudiante de Letras leyendo entre clases",
+                personality: "Serena, irónica y atenta a los detalles. Lee entre clases y disfruta de las conversaciones que empiezan por un libro y terminan en cualquier parte.",
                 activities: ["pasando una página de su novela", "sujetando la taza con las dos manos"],
                 situationTail: "Lee en la mesa de al lado y ha sonreído con algo del libro justo cuando pasabas.",
                 greetingLines: [
@@ -305,8 +309,8 @@ public enum LocationCatalog {
             ),
             LocationArchetype(
                 id: "fotografa",
-                title: "Fotógrafa de paso",
-                personality: "Observadora, espontánea y con una mirada divertida. Le encanta encontrar historias en la luz de las ventanas.",
+                title: "Estudiante de Comunicación aficionada a la fotografía",
+                personality: "Observadora, espontánea y con una mirada divertida. Le encanta encontrar historias en la luz de las ventanas y probar ajustes de la cámara que todavía no entiende del todo.",
                 activities: ["revisando fotos en su cámara", "ajustando la correa de la cámara"],
                 situationTail: "Está apuntando con la cámara a la luz que entra por el ventanal.",
                 greetingLines: [
@@ -335,7 +339,7 @@ public enum LocationCatalog {
         ],
         accessories: [.glasses, .scarf, .beret, .earrings, .headphones, .none],
         palettes: [.amber, .coral, .sunset, .berry, .emerald],
-        ages: [19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32]
+        ages: [18, 19, 20, 21, 22, 23, 24, 25]
     )
 
     // MARK: - Biblioteca
@@ -378,8 +382,8 @@ public enum LocationCatalog {
         archetypes: [
             LocationArchetype(
                 id: "bibliotecaria",
-                title: "Bibliotecaria",
-                personality: "Paciente, precisa y con un humor suave que aparece en sus recomendaciones. Le encanta acertar con el libro que nadie sabía que buscaba.",
+                title: "Estudiante de Biblioteconomía en prácticas",
+                personality: "Paciente, precisa y con un humor suave de estudiante en prácticas. Le encanta acertar con el libro que nadie sabía que buscaba y todavía se emociona cuando alguien le pide una recomendación.",
                 activities: ["colocando un carrito de devoluciones", "sellando el préstamo de un libro"],
                 situationTail: "Está ordenando devoluciones y ha notado que llevas un rato mirando la misma estantería.",
                 greetingLines: [
@@ -395,8 +399,8 @@ public enum LocationCatalog {
             ),
             LocationArchetype(
                 id: "opositora",
-                title: "Opositora",
-                personality: "Disciplinada, competitiva y con un humor irónico que usa para sobrevivir al temario. Respeta a quien se sienta a su lado a trabajar.",
+                title: "Estudiante preparando oposiciones",
+                personality: "Disciplinada, competitiva y con un humor irónico que usa para sobrevivir al temario. Respeta a quien se sienta a su lado a trabajar y comparte apuntes si le caes bien.",
                 activities: ["resumiendo un tema con marcadores", "tomando un sorbo de su termo"],
                 situationTail: "Lleva horas en la misma mesa y ha levantado la vista cuando te has sentado enfrente.",
                 greetingLines: [
@@ -412,8 +416,8 @@ public enum LocationCatalog {
             ),
             LocationArchetype(
                 id: "becaria",
-                title: "Becaria de investigación",
-                personality: "Curiosa, metódica y entusiasta cuando alguien le pregunta por su tema. Se le olvida el café y recuerda cada cita bibliográfica.",
+                title: "Estudiante en prácticas de investigación",
+                personality: "Curiosa, metódica y entusiasta cuando alguien le pregunta por su tema. Se le olvida el café y recuerda cada cita bibliográfica, aunque a veces dude de si está haciendo bien el TFG.",
                 activities: ["buscando un artículo en el catálogo", "anotando referencias en una libreta"],
                 situationTail: "Tiene la mitad de la mesa ocupada por libros y te ha visto mirar el catálogo.",
                 greetingLines: [
@@ -429,8 +433,8 @@ public enum LocationCatalog {
             ),
             LocationArchetype(
                 id: "club-lectura",
-                title: "Coordinadora del club de lectura",
-                personality: "Sociable, entusiasta y con opiniones fuertes sobre los finales de las novelas. Disfruta de las discusiones y de la gente que lee.",
+                title: "Estudiante de Letras que coordina el club de lectura",
+                personality: "Sociable, entusiasta y con opiniones fuertes sobre los finales de las novelas. Disfruta de las discusiones y de la gente que lee, aunque el club sea más pequeño de lo que le gustaría.",
                 activities: ["apuntando nombres en una lista", "eligiendo el próximo libro del club"],
                 situationTail: "Tiene un montón de libros sobre la mesa y está repartiendo separadores.",
                 greetingLines: [
@@ -446,8 +450,8 @@ public enum LocationCatalog {
             ),
             LocationArchetype(
                 id: "historiadora",
-                title: "Historiadora del arte",
-                personality: "Reflexiva, expresiva y con una curiosidad contagiosa por los detalles. Explica con pasión y escucha con atención.",
+                title: "Estudiante de Historia del Arte",
+                personality: "Reflexiva, expresiva y con una curiosidad contagiosa por los detalles. Explica con pasión lo que va aprendiendo en clase y escucha con atención.",
                 activities: ["examinando una lámina antigua", "tomando notas en los márgenes de un libro"],
                 situationTail: "Está hojeando un libro grande de ilustraciones y se ha detenido en una página.",
                 greetingLines: [
@@ -463,8 +467,8 @@ public enum LocationCatalog {
             ),
             LocationArchetype(
                 id: "idiomas",
-                title: "Estudiante de idiomas",
-                personality: "Abierta, expresiva y con una mezcla de vergüenza y valentía para practicar. Se ríe de sus propios errores.",
+                title: "Estudiante de Idiomas",
+                personality: "Abierta, expresiva y con una mezcla de vergüenza y valentía para practicar. Se ríe de sus propios errores y contagia las ganas de probar frases nuevas.",
                 activities: ["practicando vocabulario en voz baja", "escuchando un audio con auriculares"],
                 situationTail: "Repite una frase en otro idioma en voz baja y te ha visto sonreír.",
                 greetingLines: [
@@ -493,7 +497,7 @@ public enum LocationCatalog {
         ],
         accessories: [.glasses, .scarf, .beret, .earrings, .none],
         palettes: [.lavender, .indigo, .slate, .mint, .nayeli],
-        ages: [20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34]
+        ages: [18, 19, 20, 21, 22, 23, 24, 25]
     )
 
     // MARK: - Bar / Discoteca
@@ -536,8 +540,8 @@ public enum LocationCatalog {
         archetypes: [
             LocationArchetype(
                 id: "dj",
-                title: "DJ residente",
-                personality: "Serena, observadora y con un punto de misterio. Disfruta leyendo a la gente y eligiendo la canción exacta para cada momento.",
+                title: "Estudiante de Sonido y DJ aficionada",
+                personality: "Serena, observadora y con un punto de misterio. Disfruta leyendo a la gente y probando canciones en su habitación; en la cabina del bar se suelta más de lo que parece.",
                 activities: ["ajustando un fader de la mesa de mezclas", "eligiendo el siguiente tema con auriculares"],
                 situationTail: "Tiene un auricular puesto y te ha visto mirar la cabina con curiosidad.",
                 greetingLines: [
@@ -553,8 +557,8 @@ public enum LocationCatalog {
             ),
             LocationArchetype(
                 id: "camarera",
-                title: "Camarera de barra",
-                personality: "Rápida, despierta y con una ironía amable. Se acuerda de lo que pide cada cliente y no se le escapa nada.",
+                title: "Estudiante y camarera a media jornada",
+                personality: "Rápida, despierta y con una ironía amable. Se acuerda de lo que pide cada cliente y compagina la carrera con la barra como puede.",
                 activities: ["secando una copa con un paño", "sirviendo dos bebidas a la vez"],
                 situationTail: "Acaba de dejar dos vasos en la barra y te ha visto dudar frente a la carta.",
                 greetingLines: [
@@ -570,8 +574,8 @@ public enum LocationCatalog {
             ),
             LocationArchetype(
                 id: "fotografa-nocturna",
-                title: "Fotógrafa nocturna",
-                personality: "Espontánea, atenta y con una sonrisa fácil. Le encanta capturar la noche sin que nadie se dé cuenta.",
+                title: "Estudiante de Fotografía",
+                personality: "Espontánea, atenta y con una sonrisa fácil. Le encanta capturar la noche sin que nadie se dé cuenta y luego subir las fotos a medias porque le da vergüenza.",
                 activities: ["revisando fotos en la pantalla de su cámara", "cambiando la batería de su cámara"],
                 situationTail: "Baja la cámara y te mira con una sonrisa pícara.",
                 greetingLines: [
@@ -587,8 +591,8 @@ public enum LocationCatalog {
             ),
             LocationArchetype(
                 id: "cantante",
-                title: "Cantante de la banda",
-                personality: "Expresiva, cercana y con una energía que llena la sala. Después de cantar busca conversaciones tranquilas.",
+                title: "Estudiante y cantante de una banda universitaria",
+                personality: "Expresiva, cercana y con una energía que llena la sala. Después de cantar busca conversaciones tranquilas y se ríe de los nervios que todavía le dan los conciertos.",
                 activities: ["bajando del escenario con el micrófono en la mano", "bebiendo agua antes del siguiente tema"],
                 situationTail: "Acaba de terminar un tema y se acerca a la barra a recuperar el aliento.",
                 greetingLines: [
@@ -604,8 +608,8 @@ public enum LocationCatalog {
             ),
             LocationArchetype(
                 id: "relaciones-publicas",
-                title: "Relaciones públicas",
-                personality: "Sociable, persuasiva y con memoria para los nombres. Disfruta conectando gente y abriendo conversaciones.",
+                title: "Estudiante de Comunicación en prácticas de relaciones públicas",
+                personality: "Sociable, persuasiva y con buena memoria para los nombres. Disfruta conectando gente y abriendo conversaciones, aunque a veces exagere un poco.",
                 activities: ["saludando a alguien con la mano", "apuntando un nombre en su teléfono"],
                 situationTail: "Viene de saludar a medio bar y te ha visto de pie junto a la barra.",
                 greetingLines: [
@@ -621,8 +625,8 @@ public enum LocationCatalog {
             ),
             LocationArchetype(
                 id: "celebracion",
-                title: "Celebrando algo",
-                personality: "Alegre, espontánea y con ganas de compartir. Está de celebración y contagia a quien se le acerca.",
+                title: "Estudiante celebrando el fin de exámenes",
+                personality: "Alegre, espontánea y con ganas de compartir. Está de celebración con sus amigas y contagia a quien se le acerca su risa y sus planes improvisados.",
                 activities: ["sosteniendo una copa y sonriendo", "haciendo una foto al grupo"],
                 situationTail: "Está celebrando con unas amigas y te ha visto mirar la pista.",
                 greetingLines: [
@@ -651,7 +655,7 @@ public enum LocationCatalog {
         ],
         accessories: [.earrings, .headphones, .glasses, .beret, .scarf, .none],
         palettes: [.berry, .lavender, .indigo, .coral, .xiomara],
-        ages: [21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34]
+        ages: [18, 19, 20, 21, 22, 23, 24, 25]
     )
 
     // MARK: - Calle céntrica
@@ -700,8 +704,8 @@ public enum LocationCatalog {
         archetypes: [
             LocationArchetype(
                 id: "artista-callejera",
-                title: "Artista callejera",
-                personality: "Libre, expresiva y con una mirada propia. Disfruta de la gente que se detiene a mirar y de las preguntas inesperadas.",
+                title: "Estudiante de Música que toca en la calle",
+                personality: "Libre, expresiva y con una mirada propia. Disfruta de la gente que se detiene a mirar y de las preguntas inesperadas, y toca en la plaza para pagarse los apuntes.",
                 activities: ["afinando una guitarra vieja", "ordenando sus láminas sobre una manta"],
                 situationTail: "Está terminando una canción y te ha visto detenerte a escuchar.",
                 greetingLines: [
@@ -717,8 +721,8 @@ public enum LocationCatalog {
             ),
             LocationArchetype(
                 id: "vendedora-mercado",
-                title: "Vendedora del mercado",
-                personality: "Simpática, resolutiva y con labia para vender. Disfruta regateando y contando la historia de cada pieza.",
+                title: "Estudiante de Bellas Artes que vende sus piezas en el mercado",
+                personality: "Simpática, resolutiva y con labia para vender. Disfruta regateando, contando la historia de cada pieza y probando técnicas nuevas para la siguiente feria.",
                 activities: ["acomodando unas piezas de cerámica", "envolviendo un paquete con papel kraft"],
                 situationTail: "Te ha visto detenerte en su puesto y te ofrece una pieza con la mirada.",
                 greetingLines: [
@@ -734,8 +738,8 @@ public enum LocationCatalog {
             ),
             LocationArchetype(
                 id: "guia-turistica",
-                title: "Guía turística",
-                personality: "Entusiasta, clara y con un repertorio inagotable de historias. Se le ilumina la cara cuando alguien pregunta.",
+                title: "Estudiante de Turismo en prácticas de guía",
+                personality: "Entusiasta, clara y con un repertorio inagotable de historias. Se le ilumina la cara cuando alguien pregunta y todavía se pone nerviosa si mucha gente la mira.",
                 activities: ["revisando su mapa desplegable", "señalando una estatua con el brazo"],
                 situationTail: "Acaba de terminar un recorrido y está bebiendo agua junto a la fuente.",
                 greetingLines: [
@@ -751,8 +755,8 @@ public enum LocationCatalog {
             ),
             LocationArchetype(
                 id: "ciclista",
-                title: "Ciclista urbana",
-                personality: "Independiente, ágil y con un humor directo. Le gusta la ciudad a pedales y opina sobre todo con criterio.",
+                title: "Estudiante y ciclista urbana",
+                personality: "Independiente, ágil y con un humor directo. Va a clase en bici cuando el autobús falla y opina sobre todo con criterio, sin pedir permiso.",
                 activities: ["ajustando el casco de su bicicleta", "comprobando la presión de una rueda"],
                 situationTail: "Se ha detenido junto a la parada y te ha visto mirar la bici con curiosidad.",
                 greetingLines: [
@@ -768,8 +772,8 @@ public enum LocationCatalog {
             ),
             LocationArchetype(
                 id: "fotografa-callejera",
-                title: "Fotógrafa callejera",
-                personality: "Atenta, curiosa y con una sensibilidad especial para los pequeños momentos. Le encanta conversar después de capturarlos.",
+                title: "Estudiante de Fotografía callejera",
+                personality: "Atenta, curiosa y con una sensibilidad especial para los pequeños momentos. Le encanta conversar después de capturarlos y enseñar las fotos aunque le dé apuro.",
                 activities: ["ajustando el enfoque de su cámara", "esperando el momento junto a un escaparate"],
                 situationTail: "Acaba de bajar la cámara y te ha mirado con una sonrisa cómplice.",
                 greetingLines: [
@@ -815,6 +819,6 @@ public enum LocationCatalog {
         ],
         accessories: [.glasses, .beret, .cap, .earrings, .headphones, .none],
         palettes: [.ocean, .sunset, .coral, .emerald, .zenaida],
-        ages: [19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32]
+        ages: [18, 19, 20, 21, 22, 23, 24, 25]
     )
 }

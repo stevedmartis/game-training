@@ -97,7 +97,7 @@ public struct LocationDefinition: Identifiable, Sendable, Equatable, Hashable {
         outfits: [String],
         accessories: [AvatarAccessory],
         palettes: [AvatarPalette],
-        ages: [Int] = [19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]
+        ages: [Int] = [18, 19, 20, 21, 22, 23, 24, 25]
     ) {
         self.id = id
         self.name = name

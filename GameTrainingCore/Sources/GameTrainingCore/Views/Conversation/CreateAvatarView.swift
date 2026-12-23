@@ -247,12 +247,10 @@ struct CreateAvatarView: View {
                 Text("Guardar avatar")
                     .font(.system(size: 16, weight: .black, design: .rounded))
             }
-            .foregroundColor(.black)
+            .foregroundColor(StudioUI.primaryButtonForeground)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 15)
-            .background(
-                LinearGradient(colors: [StudioUI.arrianeRose, StudioUI.arrianeCoral], startPoint: .leading, endPoint: .trailing)
-            )
+            .background(StudioUI.primaryButtonBackground)
             .clipShape(Capsule())
             .opacity(canSave ? 1 : 0.45)
         }

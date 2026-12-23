@@ -5,6 +5,7 @@ import SwiftUI
 public struct HomeDashboardView: View {
     @ObservedObject var conversation: ConversationViewModel
     let onSelectTab: (AppTab) -> Void
+    let refreshToken: UUID
 
     @State private var totalXP: Int = 0
     @State private var roundHistory: [RoundResult] = []
@@ -12,8 +13,9 @@ public struct HomeDashboardView: View {
     @State private var todayRounds: Int = 0
     @State private var hasAppeared = false
 
-    public init(conversation: ConversationViewModel, onSelectTab: @escaping (AppTab) -> Void) {
+    public init(conversation: ConversationViewModel, refreshToken: UUID = UUID(), onSelectTab: @escaping (AppTab) -> Void) {
         self.conversation = conversation
+        self.refreshToken = refreshToken
         self.onSelectTab = onSelectTab
     }
 
@@ -40,8 +42,7 @@ public struct HomeDashboardView: View {
             StudioUI.sheetBackground.ignoresSafeArea()
             RadialGradient(
                 colors: [
-                    StudioUI.accentCyan.opacity(0.08),
-                    StudioUI.arrianeRose.opacity(0.06),
+                    Color.white.opacity(0.05),
                     Color.clear
                 ],
                 center: UnitPoint(x: 0.2, y: 0.0),
@@ -52,7 +53,7 @@ public struct HomeDashboardView: View {
 
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 16) {
-                    header
+                    introTagline
                     rankCard
                     quickStatsGrid
                     trainingCard
@@ -73,6 +74,9 @@ public struct HomeDashboardView: View {
         .onChange(of: conversation.stats) { _ in
             loadData()
         }
+        .onChange(of: refreshToken) { _ in
+            loadData()
+        }
     }
 
     private func loadData() {
@@ -84,23 +88,14 @@ public struct HomeDashboardView: View {
         conversation.refreshHistory()
     }
 
-    // MARK: Cabecera
+    // MARK: Intro
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("INICIO")
-                .font(.system(size: 11, weight: .black, design: .monospaced))
-                .foregroundColor(StudioUI.accentCyan)
-                .tracking(1.6)
-            Text("Tu progreso")
-                .font(.system(size: 28, weight: .black, design: .rounded))
-                .foregroundColor(StudioUI.primaryWhite)
-            Text("Pensamiento lateral y conversación real, en un solo lugar.")
-                .font(.system(size: 13, weight: .medium, design: .rounded))
-                .foregroundColor(StudioUI.secondaryWhite)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+    private var introTagline: some View {
+        Text("Pensamiento lateral y conversación real, en un solo lugar.")
+            .font(.system(size: 13, weight: .medium, design: .rounded))
+            .foregroundColor(StudioUI.secondaryWhite)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: Tarjeta de rango y XP
@@ -114,7 +109,7 @@ public struct HomeDashboardView: View {
                     .trim(from: 0, to: max(0.02, CGFloat(rank.progress)))
                     .stroke(
                         AngularGradient(
-                            colors: [StudioUI.accentCyan, StudioUI.successGreen, StudioUI.amberGold, StudioUI.accentCyan],
+                            colors: [Color.white, StudioUI.secondaryWhite, Color.white],
                             center: .center
                         ),
                         style: StrokeStyle(lineWidth: 9, lineCap: .round)
@@ -393,21 +388,11 @@ public struct HomeDashboardView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                StudioUI.arrianeRose.opacity(0.16),
-                                StudioUI.arrianeViolet.opacity(0.10),
-                                Color.black.opacity(0.35)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
+                    .fill(StudioUI.cardSurface)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .stroke(StudioUI.arrianeRose.opacity(0.36), lineWidth: 1)
+                    .stroke(StudioUI.subtleBorder, lineWidth: 1)
             )
         }
         .buttonStyle(.plain)

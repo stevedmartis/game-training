@@ -45,7 +45,6 @@ public struct UserProfileRoadmapView: View {
     @State private var roadmapSessionId: UUID = UUID()
     @State private var activeSession: RoadmapSession? = nil
     @State private var animatedProgress: Double = 0.0
-    @State private var showResetConfirmation: Bool = false
     @State private var isVoiceMuted: Bool = false
     @State private var currentCycle: Int = 1
     @State private var viewingCycle: Int = 0
@@ -96,8 +95,13 @@ public struct UserProfileRoadmapView: View {
         }
     }
     
-    public init(conversation: ConversationViewModel? = nil) {
+    /// Se incrementa cuando el usuario pide reset total (u otro cambio global) desde
+    /// el drawer del inicio, para recargar el roadmap y las métricas desde cero.
+    private let resetToken: UUID
+
+    public init(conversation: ConversationViewModel? = nil, resetToken: UUID = UUID()) {
         self.conversation = conversation
+        self.resetToken = resetToken
     }
     
     private var currentRank: UserRank {
@@ -131,12 +135,6 @@ public struct UserProfileRoadmapView: View {
                 .ignoresSafeArea()
             
             VStack(spacing: 0) {
-                // MARK: - Barra Superior de Perfil
-                topProfileBar
-                    .padding(.horizontal, 18)
-                    .padding(.top, 10)
-                    .padding(.bottom, 6)
-                
                 ScrollViewReader { mainScrollProxy in
                     ScrollView(showsIndicators: false) {
                         VStack(spacing: 20) {
@@ -229,14 +227,6 @@ public struct UserProfileRoadmapView: View {
         .sheet(item: $decayReportBanner) { report in
             xpDecayReportSheet(for: report)
         }
-        .alert("Reiniciar Todo desde Cero", isPresented: $showResetConfirmation) {
-            Button("Reiniciar Progreso", role: .destructive) {
-                resetGameProgress()
-            }
-            Button("Cancelar", role: .cancel) {}
-        } message: {
-            Text("Se pondrá TODO a 0 como en una instalación nueva: XP, historial de rondas, todos los mundos y ciclos (volverás al Mundo 1), diagnósticos, sesiones, memoria, medidores y relación de todos los avatares (Ariane, Nayeli, Xiomara, Zenaida y personalizados), avatar activo Ariane y preferencias de conversación por defecto. Se generará un Roadmap nuevo con palabras aleatorias. Los avatares personalizados creados se conservan, pero sin ningún historial ni interacción.")
-        }
         .onAppear {
             let initialXP = GameStorageService.shared.loadTotalXP()
             displayedXP = initialXP
@@ -262,101 +252,12 @@ public struct UserProfileRoadmapView: View {
         .onChange(of: notificationService.pendingConceptToTrain) { _ in
             handlePendingNotificationConceptIfAny()
         }
-    }
-    
-    // MARK: - Barra Superior
-    private var topProfileBar: some View {
-        HStack(spacing: 12) {
-            // Avatar con gradiente y aro brillante de rango (Toca para ver detalles)
-            Button(action: {
-                showCognitiveProfileDetailsSheet = true
-            }) {
-                HStack(spacing: 12) {
-                    ZStack {
-                        Circle()
-                            .stroke(
-                                (!roundHistory.isEmpty && totalXP > 0) ?
-                                LinearGradient(
-                                    colors: [StudioUI.accentCyan, Color(hex: currentRank.tier.colorHex)],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                ) :
-                                LinearGradient(
-                                    colors: [StudioUI.subtleBorder, StudioUI.controlBlackContainer],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                ),
-                                lineWidth: 2.0
-                            )
-                            .frame(width: 44, height: 44)
-                        
-                        Image(systemName: "person.crop.circle.fill")
-                            .resizable()
-                            .scaledToFit()
-                            .foregroundColor(StudioUI.primaryWhite)
-                            .frame(width: 38, height: 38)
-                    }
-                    
-                    // Nombre de Usuario limpio
-                    Text("DAN MARTIS")
-                        .font(.system(size: 15, weight: .black, design: .rounded))
-                        .foregroundColor(StudioUI.primaryWhite)
-                        .tracking(0.5)
-                        .lineLimit(1)
-                }
-            }
-            .buttonStyle(.plain)
-            
-            Spacer()
-            
-            HStack(spacing: 8) {
-                // Botón Reiniciar Progreso
-                Button(action: {
-                    showResetConfirmation = true
-                }) {
-                    HStack(spacing: 4) {
-                        Image(systemName: "arrow.counterclockwise")
-                            .font(.system(size: 10, weight: .black))
-                        Text("RESET")
-                            .font(.system(size: 9, weight: .black, design: .monospaced))
-                    }
-                    .foregroundColor(StudioUI.mutedWhite)
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 5)
-                    .background(StudioUI.controlBlackContainer)
-                    .clipShape(Capsule())
-                    .overlay(Capsule().stroke(StudioUI.subtleBorder, lineWidth: 0.6))
-                }
-                .buttonStyle(.plain)
-                
-                // Botón Maestro para Apagar/Encender la Voz (Reemplaza Sync Cloud)
-                Button(action: {
-                    withAnimation(.easeInOut(duration: 0.2)) {
-                        isVoiceMuted.toggle()
-                        GameStorageService.shared.saveIsVoiceMuted(isVoiceMuted)
-                    }
-                }) {
-                    HStack(spacing: 5) {
-                        Image(systemName: isVoiceMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
-                            .font(.system(size: 10, weight: .black))
-                            .foregroundColor(isVoiceMuted ? StudioUI.mutedWhite : StudioUI.accentCyan)
-                        
-                        Text(isVoiceMuted ? "VOZ OFF" : "VOZ ON")
-                            .font(.system(size: 9, weight: .black, design: .monospaced))
-                            .foregroundColor(isVoiceMuted ? StudioUI.mutedWhite : StudioUI.accentCyan)
-                    }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(StudioUI.controlBlackContainer)
-                    .clipShape(Capsule())
-                    .overlay(
-                        Capsule().stroke(
-                            isVoiceMuted ? StudioUI.subtleBorder : StudioUI.accentCyan.opacity(0.6),
-                            lineWidth: 0.8
-                        )
-                    )
-                }
-                .buttonStyle(.plain)
+        .onChange(of: resetToken) { _ in
+            displayedXP = GameStorageService.shared.loadTotalXP()
+            totalXP = displayedXP
+            loadSavedData(animated: false)
+            withAnimation(.easeOut(duration: 0.8)) {
+                animatedProgress = currentRank.progress
             }
         }
     }
@@ -379,9 +280,9 @@ public struct UserProfileRoadmapView: View {
                         .stroke(
                             AngularGradient(
                                 gradient: Gradient(colors: [
-                                    StudioUI.accentCyan,
-                                    Color(hex: currentDisplayedRank.tier.colorHex),
-                                    StudioUI.accentCyan
+                                    Color.white,
+                                    StudioUI.secondaryWhite,
+                                    Color.white
                                 ]),
                                 center: .center
                             ),
@@ -412,7 +313,7 @@ public struct UserProfileRoadmapView: View {
                         Text(currentDisplayedRank.title.uppercased())
                             .font(.system(size: 22, weight: .black, design: .rounded))
                             .foregroundColor(isAnimatingCardDecay ? StudioUI.recordRed : StudioUI.primaryWhite)
-                            .shadow(color: Color(hex: currentDisplayedRank.tier.colorHex).opacity(0.5), radius: 8, x: 0, y: 0)
+                            .shadow(color: Color.white.opacity(0.35), radius: 8, x: 0, y: 0)
                             .scaleEffect(isAnimatingCardXP ? 1.05 : (isAnimatingCardDecay ? 0.96 : 1.0))
                             .animation(.spring(response: 0.4, dampingFraction: 0.7), value: currentDisplayedRank.title)
                         
@@ -681,13 +582,12 @@ public struct UserProfileRoadmapView: View {
     // MARK: - Escala Cromática e Iconografía según Nota sobre 10
     private func phasePerformanceTier(for grade: Double) -> (color: Color, icon: String, statusText: String) {
         if grade >= 7.0 {
-            return (StudioUI.successGreen, "checkmark", "Excelente")
+            return (StudioUI.primaryWhite, "checkmark", "Excelente")
         } else if grade >= 5.0 {
-            return (Color(red: 0.25, green: 0.60, blue: 1.0), "checkmark", "Muy bien")
+            return (StudioUI.secondaryWhite, "checkmark", "Muy bien")
         } else if grade >= 4.0 {
-            return (Color(red: 0.40, green: 0.45, blue: 0.95), "checkmark", "Aprobado")
+            return (StudioUI.mutedWhite, "checkmark", "Aprobado")
         } else {
-            // Notas bajo 4.0 en rojo distintivo de alerta para diferenciarse nítidamente del azul
             return (StudioUI.recordRed, "arrow.counterclockwise", "Requiere 4.0+")
         }
     }
@@ -1229,39 +1129,7 @@ public struct UserProfileRoadmapView: View {
         )
     }
     
-    private func resetGameProgress() {
-        xpAnimationTask?.cancel()
-        Task { @MainActor in
-            let (newRoadmap, firstConcept) = await GameStorageService.shared.resetAllProgressWithAI(avoiding: suggestedConcept)
-            // Conversación también vuelve a 0: historial, memoria, medidores y avatares.
-            conversation?.resetEverythingForNewStart()
-            currentCycle = 1
-            viewingCycle = 1
-            suggestedConcept = firstConcept
-            roadmapPhases = newRoadmap
-            roadmapSessionId = UUID()
-            activeSession = nil
-            showWorldDrawer = false
-            decayReportBanner = nil
-            totalXP = 0
-            displayedXP = 0
-            isAnimatingCardXP = false
-            cardScale = 1.0
-            cardGlowOpacity = 0.0
-            roundHistory = []
-            globalProfile = nil
-            globalCognitiveDiagnosis = ""
-            // Recarga desde almacenamiento para que todo (incluido el Mundo 1 recién
-            // generado) quede sincronizado y no se muestre un mundo antiguo archivado.
-            loadSavedData(animated: false)
-            withAnimation(.easeOut(duration: 0.8)) {
-                animatedProgress = 0.0
-            }
-        }
-    }
-    
 
-    
     // MARK: - Botón Fijo Protagonista en el Bottom (Fixed Bottom CTA)
     private var fixedBottomCTA: some View {
         VStack(spacing: 0) {
@@ -1349,21 +1217,20 @@ public struct UserProfileRoadmapView: View {
                     .padding(.horizontal, 20)
                     .padding(.vertical, 14)
                     .background(
-                        canAdvanceRoadmapCycle ?
-                        LinearGradient(
-                            colors: [StudioUI.amberGold, Color(red: 1.0, green: 0.84, blue: 0.0)],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        ) :
-                        LinearGradient(
-                            colors: [StudioUI.recordRed, Color(red: 0.85, green: 0.18, blue: 0.22)],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
+                        canAdvanceRoadmapCycle
+                            ? StudioUI.primaryButtonBackground
+                            : StudioUI.controlBlackContainer
                     )
                     .clipShape(Capsule())
+                    .overlay(
+                        Capsule()
+                            .stroke(
+                                canAdvanceRoadmapCycle ? Color.clear : StudioUI.buttonBorder,
+                                lineWidth: canAdvanceRoadmapCycle ? 0 : 1
+                            )
+                    )
                     .shadow(
-                        color: canAdvanceRoadmapCycle ? StudioUI.amberGold.opacity(0.55) : StudioUI.recordRed.opacity(0.55),
+                        color: canAdvanceRoadmapCycle ? Color.white.opacity(0.20) : Color.clear,
                         radius: 14,
                         x: 0,
                         y: 6
@@ -1412,15 +1279,9 @@ public struct UserProfileRoadmapView: View {
                     }
                     .padding(.horizontal, 18)
                     .padding(.vertical, 14)
-                    .background(
-                        LinearGradient(
-                            colors: [StudioUI.accentCyan, Color(red: 0.0, green: 0.95, blue: 0.75)],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                    )
+                    .background(StudioUI.primaryButtonBackground)
                     .clipShape(Capsule())
-                    .shadow(color: StudioUI.accentCyan.opacity(0.45), radius: 14, x: 0, y: 6)
+                    .shadow(color: Color.white.opacity(0.20), radius: 14, x: 0, y: 6)
                 }
                 .buttonStyle(.plain)
                 .padding(.horizontal, 18)
@@ -1716,12 +1577,12 @@ public struct UserProfileRoadmapView: View {
                 Spacer()
                 Text(currentRank.title.uppercased())
                     .font(.system(size: 11, weight: .black, design: .monospaced))
-                    .foregroundColor(Color(hex: currentRank.tier.colorHex))
+                    .foregroundColor(StudioUI.primaryWhite)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
                     .background(StudioUI.controlBlackContainer)
                     .clipShape(Capsule())
-                    .overlay(Capsule().stroke(Color(hex: currentRank.tier.colorHex).opacity(0.5), lineWidth: 0.8))
+                    .overlay(Capsule().stroke(StudioUI.buttonBorder, lineWidth: 0.8))
             }
             
             // Barra de progreso de división
@@ -1742,13 +1603,7 @@ public struct UserProfileRoadmapView: View {
                             .fill(StudioUI.controlBlackContainer)
                             .frame(height: 8)
                         Capsule()
-                            .fill(
-                                LinearGradient(
-                                    colors: [StudioUI.accentCyan, Color(hex: currentRank.tier.colorHex)],
-                                    startPoint: .leading,
-                                    endPoint: .trailing
-                                )
-                            )
+                            .fill(Color.white)
                             .frame(width: max(0, min(geo.size.width * CGFloat(currentRank.progress), geo.size.width)), height: 8)
                     }
                 }

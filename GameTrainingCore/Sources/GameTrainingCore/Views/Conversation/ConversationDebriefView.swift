@@ -40,13 +40,14 @@ public struct ConversationDebriefView: View {
         if !debrief.turnEvaluations.isEmpty { return debrief.turnEvaluations }
         return LocalConversationDebriefer.turnEvaluations(
             from: presentation.transcript,
-            avatarName: avatarProfile.name
+            avatarName: avatarProfile.name,
+            avatar: avatarProfile
         )
     }
 
     /// Sesiones antiguas sin evaluación de apertura guardada la reconstruyen al vuelo.
     private var openerEvaluation: ConversationOpenerEvaluation? {
-        debrief.openerEvaluation ?? LocalConversationDebriefer.openerEvaluation(from: presentation.transcript)
+        debrief.openerEvaluation ?? LocalConversationDebriefer.openerEvaluation(from: presentation.transcript, avatar: avatarProfile)
     }
 
     private var avatarProfile: AvatarProfile {
@@ -75,7 +76,7 @@ public struct ConversationDebriefView: View {
     private func suggestion(for test: ConversationTestEvent) -> String {
         let existing = (test.suggestedResponse ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         if !existing.isEmpty { return existing }
-        return ConversationResponseCoach.suggestion(for: test.question, userResponse: test.response, verdict: test.verdict)
+        return ConversationResponseCoach.suggestion(for: test.question, userResponse: test.response, verdict: test.verdict, avatar: avatarProfile)
     }
 
     public var body: some View {
@@ -1425,18 +1426,12 @@ public struct ConversationDebriefView: View {
                         Text(continueStoryLabel)
                             .font(.system(size: 16, weight: .black, design: .rounded))
                     }
-                    .foregroundColor(.black)
+                    .foregroundColor(StudioUI.primaryButtonForeground)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 15)
-                    .background(
-                        LinearGradient(
-                            colors: [StudioUI.arrianeRose, StudioUI.arrianeCoral],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                    )
+                    .background(StudioUI.primaryButtonBackground)
                     .clipShape(Capsule())
-                    .shadow(color: StudioUI.arrianeRose.opacity(0.4), radius: 14, x: 0, y: 6)
+                    .shadow(color: Color.white.opacity(0.18), radius: 14, x: 0, y: 6)
                 }
                 .buttonStyle(.plain)
 

@@ -27,11 +27,11 @@ struct ArrianeListeningWaves: View {
     private var palette: (primary: Color, secondary: Color) {
         switch mode {
         case .listening:
-            return (StudioUI.accentCyan, Color(red: 0.20, green: 0.52, blue: 1.0))
+            return (StudioUI.accentCyan, StudioUI.secondaryWhite)
         case .speaking:
             return (StudioUI.arrianeRose, StudioUI.arrianeViolet)
         case .thinking:
-            return (StudioUI.arrianeViolet, Color(red: 0.36, green: 0.40, blue: 0.98))
+            return (StudioUI.arrianeViolet, StudioUI.mutedWhite)
         case .idle:
             return (StudioUI.arrianeRose.opacity(0.55), StudioUI.arrianeViolet.opacity(0.55))
         }

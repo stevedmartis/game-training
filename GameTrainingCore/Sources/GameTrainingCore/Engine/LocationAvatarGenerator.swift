@@ -64,7 +64,7 @@ public enum LocationAvatarGenerator {
         let outfits = shuffled(location.outfits, using: &rng)
         let palettes = shuffled(location.palettes, using: &rng)
         let accessories = shuffled(location.accessories.filter { $0 != .none }, using: &rng)
-        let ages = location.ages.filter { $0 >= 18 }
+        let ages = location.ages.filter { LocationCatalog.castAgeRange.contains($0) }
         let voices = shuffled(AvatarVoice.femaleVoices, using: &rng)
         let shortVisit = String(visitID.uuidString.prefix(8)).lowercased()
 

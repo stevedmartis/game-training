@@ -572,11 +572,11 @@ public struct LiveConversationView: View {
                         .foregroundColor(StudioUI.primaryWhite)
                     Text("\(viewModel.selectedAvatar.age)")
                         .font(.system(size: 9, weight: .black, design: .monospaced))
-                        .foregroundColor(viewModel.selectedAvatar.palette.accent.color)
+                        .foregroundColor(StudioUI.secondaryWhite)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
-                        .background(Capsule().fill(viewModel.selectedAvatar.palette.accent.color.opacity(0.16)))
-                        .overlay(Capsule().stroke(viewModel.selectedAvatar.palette.accent.color.opacity(0.4), lineWidth: 0.8))
+                        .background(Capsule().fill(Color.white.opacity(0.08)))
+                        .overlay(Capsule().stroke(StudioUI.subtleBorder, lineWidth: 0.8))
                 }
                 Text("\(viewModel.selectedAvatar.contextTitle) · \(viewModel.selectedAvatar.activity)")
                     .font(.system(size: 10.5, weight: .semibold, design: .rounded))
@@ -998,8 +998,8 @@ public struct LiveConversationView: View {
     /// pulsar el icono de información se abren 2–3 abridores posibles.
     private func storySceneCard(_ scene: StoryScene) -> some View {
         let avatar = viewModel.selectedAvatar
-        let accent = avatar.palette.accent.color
-        let accentSecondary = avatar.palette.accentSecondary.color
+        let accent = StudioUI.primaryWhite
+        let accentSecondary = StudioUI.secondaryWhite
         return VStack(alignment: .leading, spacing: 11) {
             HStack(spacing: 10) {
                 ArrianeAvatarView(
@@ -1171,7 +1171,7 @@ public struct LiveConversationView: View {
                 .frame(width: 26, height: 26)
             Text("A")
                 .font(.system(size: 12, weight: .black, design: .rounded))
-                .foregroundColor(.white)
+                .foregroundColor(.black)
         }
     }
 
@@ -1231,13 +1231,7 @@ public struct LiveConversationView: View {
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
                     .fill(
                         isUser
-                            ? AnyShapeStyle(
-                                LinearGradient(
-                                    colors: [StudioUI.accentCyan, Color(red: 0.25, green: 0.82, blue: 0.98)],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
+                            ? AnyShapeStyle(Color.white)
                             : AnyShapeStyle(StudioUI.cardSurface)
                     )
             )
@@ -1411,8 +1405,8 @@ private struct OpenerGuideSheet: View {
     }
 
     var body: some View {
-        let accent = avatar.palette.accent.color
-        let accentSecondary = avatar.palette.accentSecondary.color
+        let accent = StudioUI.primaryWhite
+        let accentSecondary = StudioUI.secondaryWhite
         ZStack {
             StudioUI.sheetBackground.ignoresSafeArea()
             ScrollView(showsIndicators: false) {

@@ -36,7 +36,8 @@ final class LocationCatalogTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(location.outfits.count, location.maxCast, location.name)
             XCTAssertGreaterThanOrEqual(location.accessories.filter { $0 != .none }.count, location.maxCast, location.name)
             XCTAssertGreaterThanOrEqual(location.palettes.count, location.maxCast, location.name)
-            XCTAssertTrue(location.ages.allSatisfy { $0 >= 18 }, location.name)
+            XCTAssertTrue(location.ages.allSatisfy { LocationCatalog.castAgeRange.contains($0) }, location.name)
+            XCTAssertFalse(location.ages.isEmpty, location.name)
             XCTAssertEqual(Set(location.names).count, location.names.count, "Nombres duplicados en \(location.name)")
             XCTAssertEqual(Set(location.subScenes.map(\.id)).count, location.subScenes.count, location.name)
             XCTAssertEqual(Set(location.archetypes.map(\.id)).count, location.archetypes.count, location.name)
@@ -155,6 +156,8 @@ final class LocationAvatarGeneratorTests: XCTestCase {
 
                 for member in cast.members {
                     XCTAssertGreaterThanOrEqual(member.age, 18, member.name)
+                    XCTAssertLessThanOrEqual(member.age, 25, member.name)
+                    XCTAssertTrue(LocationCatalog.castAgeRange.contains(member.age), member.name)
                     XCTAssertTrue(location.ages.contains(member.age), member.name)
                     XCTAssertTrue(AvatarVoice.isFemale(member.voiceName), "\(member.name) tiene voz no femenina")
                     XCTAssertEqual(member.origin, .locationEncounter)
@@ -188,6 +191,18 @@ final class LocationAvatarGeneratorTests: XCTestCase {
         XCTAssertEqual(second.members.count, 5)
         XCTAssertTrue(second.members.allSatisfy { !previousNames.contains($0.name.lowercased()) })
         XCTAssertTrue(Set(second.members.map(\.name)).isDisjoint(with: previousNames))
+    }
+
+    func testEveryArchetypeIsAYoungStudentProfileBetween18And25() {
+        for location in LocationCatalog.all {
+            XCTAssertEqual(location.ages, Array(18...25), location.name)
+            for archetype in location.archetypes {
+                XCTAssertTrue(
+                    archetype.title.contains("Estudiante"),
+                    "\(archetype.id) debería presentarse como estudiante o estar empezando: \(archetype.title)"
+                )
+            }
+        }
     }
 
     func testSeededGeneratorIsReproducible() {
@@ -283,6 +298,19 @@ final class ContactStoreAndDirectoryTests: XCTestCase {
         store.clear()
         XCTAssertTrue(store.loadContacts().isEmpty)
         XCTAssertNil(store.contact(id: first.id))
+    }
+
+    func testContactStoreClampsLegacyLocationContactAgeIntoYouthRange() throws {
+        let (_, defaults) = try makeDefaults()
+        let store = ContactStore(defaults: defaults)
+        let encounter = LocationAvatarGenerator.generateCast(
+            for: LocationCatalog.bar,
+            visitID: UUID()
+        ).members[0]
+        let older = encounter.withAge(32)
+        let saved = store.save(avatar: older.promotedToContact(), locationID: LocationCatalog.barID)
+        XCTAssertEqual(saved.avatar.age, 25)
+        XCTAssertEqual(store.loadContacts().first?.avatar.age, 25)
     }
 
     func testAvatarDirectoryResolvesBuiltInCustomContactAndSnapshot() throws {

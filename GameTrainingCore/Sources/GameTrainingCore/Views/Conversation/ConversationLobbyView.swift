@@ -1,14 +1,14 @@
 import SwiftUI
 
-/// Pantalla principal de Conversación: lugares con cast efímero, contactos
-/// guardados (avatares con Instagram) y tus personajes (Ariane siempre primero).
+/// Pantalla principal de Conversación: lugares con cast efímero y contactos
+/// guardados (avatares con Instagram). Los personajes propios se gestionan desde
+/// el drawer del inicio; aquí solo se muestran los lugares y los contactos.
 public struct ConversationLobbyView: View {
     @ObservedObject var viewModel: ConversationViewModel
 
     @State private var detailAvatar: AvatarProfile?
     @State private var activeLocation: LocationDefinition?
-    @State private var showCreateAvatar = false
-    @State private var showDiagnostics = false
+    @State private var showContactsSheet = false
 
     public init(viewModel: ConversationViewModel) {
         self.viewModel = viewModel
@@ -17,24 +17,14 @@ public struct ConversationLobbyView: View {
     public var body: some View {
         ZStack {
             StudioUI.sheetBackground.ignoresSafeArea()
-            RadialGradient(
-                colors: [StudioUI.arrianeRose.opacity(0.10), StudioUI.arrianeViolet.opacity(0.06), Color.clear],
-                center: UnitPoint(x: 0.15, y: 0.0),
-                startRadius: 10,
-                endRadius: 430
-            )
-            .ignoresSafeArea()
 
             ScrollViewReader { proxy in
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 18) {
-                        header
                         intro
                         lugaresSection
                             .id("lugares")
                         contactosSection
-                        personajesSection
-                        addAvatarCard
                         disclaimer
                     }
                     .padding(.horizontal, 18)
@@ -60,39 +50,15 @@ public struct ConversationLobbyView: View {
         .sheet(item: $detailAvatar) { avatar in
             AvatarDetailView(viewModel: viewModel, avatar: avatar)
         }
-        .sheet(isPresented: $showCreateAvatar) {
-            CreateAvatarView(viewModel: viewModel)
-        }
-        .sheet(isPresented: $showDiagnostics) {
-            DiagnosticsLogView()
+        .sheet(isPresented: $showContactsSheet) {
+            ContactsSheetView(viewModel: viewModel)
         }
     }
 
-    // MARK: Cabecera
+    // MARK: Intro
 
-    private var header: some View {
+    private var intro: some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .top) {
-                Text("CONVERSACIÓN")
-                    .font(.system(size: 11, weight: .black, design: .monospaced))
-                    .foregroundColor(StudioUI.arrianeRose)
-                    .tracking(1.6)
-                Spacer()
-                Button(action: { showDiagnostics = true }) {
-                    HStack(spacing: 5) {
-                        Image(systemName: "doc.text.magnifyingglass")
-                            .font(.system(size: 11, weight: .bold))
-                        Text("Diagnóstico")
-                            .font(.system(size: 10, weight: .bold, design: .rounded))
-                    }
-                    .foregroundColor(StudioUI.secondaryWhite)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(Capsule().fill(StudioUI.controlBlackContainer))
-                    .overlay(Capsule().stroke(StudioUI.subtleBorder, lineWidth: 1))
-                }
-                .buttonStyle(.plain)
-            }
             Text("Elige a quién conocer")
                 .font(.system(size: 28, weight: .black, design: .rounded))
                 .foregroundColor(StudioUI.primaryWhite)
@@ -102,24 +68,6 @@ public struct ConversationLobbyView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var intro: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "person.2.fill")
-                .font(.system(size: 13, weight: .bold))
-                .foregroundColor(StudioUI.accentCyan)
-            Text("\(viewModel.avatars.count) personajes · \(viewModel.contacts.count) contactos · \(viewModel.stats.totalSessions) sesiones")
-                .font(.system(size: 11, weight: .semibold, design: .rounded))
-                .foregroundColor(StudioUI.secondaryWhite)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(StudioUI.cardSurface))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(StudioUI.subtleBorder, lineWidth: 1))
     }
 
     // MARK: Lugares
@@ -173,19 +121,13 @@ public struct ConversationLobbyView: View {
                     Image(systemName: "arrow.right")
                         .font(.system(size: 9, weight: .black))
                 }
-                .foregroundColor(location.accent.color)
+                .foregroundColor(StudioUI.primaryWhite)
             }
             .padding(12)
             .frame(maxWidth: .infinity, minHeight: 142, alignment: .topLeading)
             .background(
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [location.accent.color.opacity(0.16), StudioUI.cardSurface],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
+                    .fill(StudioUI.cardSurface)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
@@ -218,292 +160,97 @@ public struct ConversationLobbyView: View {
                 .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(StudioUI.cardSurface))
                 .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(StudioUI.subtleBorder, lineWidth: 1))
             } else {
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-                    ForEach(viewModel.contacts) { contact in
-                        contactCard(contact)
-                    }
-                }
+                contactsSummaryCard
             }
         }
     }
 
-    private func contactCard(_ contact: ContactRecord) -> some View {
-        let avatar = contact.avatar
-        let stage = viewModel.memory(for: avatar.id).relationship?.stage ?? .primerEncuentro
-        let sessions = viewModel.sessions(for: avatar.id)
-        return Button(action: { detailAvatar = avatar }) {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 10) {
-                    ArrianeAvatarView(
-                        state: .amused,
-                        audioLevel: 0,
-                        inputLevel: 0,
-                        size: 52,
-                        palette: avatar.palette,
-                        accessory: avatar.accessory,
-                        accessibilityName: avatar.name
-                    )
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(avatar.name)
-                            .font(.system(size: 15, weight: .black, design: .rounded))
-                            .foregroundColor(StudioUI.primaryWhite)
-                            .lineLimit(1)
-                        Text(contact.instagramHandle)
-                            .font(.system(size: 10, weight: .bold, design: .monospaced))
-                            .foregroundColor(StudioUI.successGreen)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.75)
-                    }
-                    Spacer(minLength: 0)
+    private var contactsSummaryCard: some View {
+        Button(action: { showContactsSheet = true }) {
+            HStack(spacing: 12) {
+                contactAvatarStack
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("\(viewModel.contacts.count) \(viewModel.contacts.count == 1 ? "contacto" : "contactos")")
+                        .font(.system(size: 15, weight: .black, design: .rounded))
+                        .foregroundColor(StudioUI.primaryWhite)
+                    Text(contactStatusSummary)
+                        .font(.system(size: 11, weight: .semibold, design: .rounded))
+                        .foregroundColor(StudioUI.secondaryWhite)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                 }
-                Text(avatar.occupation)
-                    .font(.system(size: 10.5, weight: .semibold, design: .rounded))
-                    .foregroundColor(StudioUI.secondaryWhite)
-                    .lineLimit(1)
-                HStack(spacing: 6) {
-                    Text(stage.shortTitle)
-                        .font(.system(size: 8.5, weight: .black, design: .monospaced))
-                        .foregroundColor(StudioUI.accentCyan)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 3)
-                        .background(Capsule().fill(StudioUI.accentCyan.opacity(0.12)))
-                    if let last = sessions.first {
-                        Text("\(last.debrief.gradeText) · \(sessions.count) charlas")
-                            .font(.system(size: 8.5, weight: .black, design: .monospaced))
-                            .foregroundColor(StudioUI.mutedWhite)
-                            .lineLimit(1)
-                    }
-                    Spacer(minLength: 0)
+                Spacer(minLength: 0)
+                VStack(alignment: .trailing, spacing: 4) {
+                    Text("Abrir")
+                        .font(.system(size: 11, weight: .black, design: .rounded))
+                        .foregroundColor(StudioUI.primaryWhite)
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 10, weight: .black))
+                        .font(.system(size: 11, weight: .black))
                         .foregroundColor(StudioUI.mutedWhite)
                 }
             }
-            .padding(11)
+            .padding(13)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [avatar.palette.backdropTop.color.opacity(0.60), StudioUI.cardSurface],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .stroke(avatar.palette.accent.color.opacity(0.30), lineWidth: 1)
-            )
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(StudioUI.cardSurface))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(StudioUI.subtleBorder, lineWidth: 1))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Abrir contacto \(avatar.name), \(contact.instagramHandle)")
+        .accessibilityLabel("Abrir contactos guardados")
     }
 
-    // MARK: Tus personajes
-
-    private var personajesSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            sectionTitle("TUS PERSONAJES", subtitle: "Los de siempre y los que creaste tú.")
-            ForEach(viewModel.avatars) { avatar in
-                characterCard(avatar)
-            }
-        }
-    }
-
-    private func characterCard(_ avatar: AvatarProfile) -> some View {
-        let sessions = viewModel.sessions(for: avatar.id)
-        let stats = viewModel.stats(for: avatar.id)
-        let isSelected = avatar.id == viewModel.selectedAvatarID
-        return Button(action: {
-            viewModel.selectAvatar(id: avatar.id)
-            detailAvatar = avatar
-        }) {
-            HStack(spacing: 12) {
+    /// Avatares apilados en miniatura (máx. 4 + contador).
+    private var contactAvatarStack: some View {
+        let shown = Array(viewModel.contacts.prefix(4))
+        return ZStack(alignment: .leading) {
+            ForEach(Array(shown.enumerated()), id: \.element.id) { index, contact in
                 ArrianeAvatarView(
-                    state: .amused,
+                    state: .idle,
                     audioLevel: 0,
                     inputLevel: 0,
-                    size: 58,
-                    palette: avatar.palette,
-                    accessory: avatar.accessory,
-                    accessibilityName: avatar.name
+                    size: 34,
+                    palette: contact.avatar.palette,
+                    accessory: contact.avatar.accessory,
+                    accessibilityName: contact.avatar.name
                 )
-                .frame(width: 68, height: 68)
-
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 6) {
-                        Text(avatar.name)
-                            .font(.system(size: 16, weight: .black, design: .rounded))
-                            .foregroundColor(StudioUI.primaryWhite)
-                            .lineLimit(1)
-                        Text("\(avatar.age)")
-                            .font(.system(size: 8.5, weight: .black, design: .monospaced))
-                            .foregroundColor(StudioUI.arrianeRose)
-                            .padding(.horizontal, 5)
-                            .padding(.vertical, 2)
-                            .background(Capsule().fill(StudioUI.arrianeRose.opacity(0.16)))
-                        if avatar.id == AvatarCatalog.arrianeID {
-                            Text("PRINCIPAL")
-                                .font(.system(size: 7, weight: .black, design: .monospaced))
-                                .foregroundColor(StudioUI.amberGold)
-                                .padding(.horizontal, 5)
-                                .padding(.vertical, 2)
-                                .background(Capsule().fill(StudioUI.amberGold.opacity(0.14)))
-                        } else if !avatar.isBuiltIn {
-                            Text("TUYO")
-                                .font(.system(size: 7, weight: .black, design: .monospaced))
-                                .foregroundColor(StudioUI.accentCyan)
-                                .padding(.horizontal, 5)
-                                .padding(.vertical, 2)
-                                .background(Capsule().fill(StudioUI.accentCyan.opacity(0.14)))
-                        }
-                        Spacer(minLength: 0)
-                    }
-                    Text(avatar.contextTitle)
-                        .font(.system(size: 10.5, weight: .black, design: .monospaced))
-                        .foregroundColor(avatar.palette.accent.color)
-                        .lineLimit(1)
-                    Text(avatar.occupation)
-                        .font(.system(size: 11.5, weight: .semibold, design: .rounded))
-                        .foregroundColor(StudioUI.secondaryWhite)
-                        .lineLimit(1)
-                    HStack(spacing: 8) {
-                        miniStat(icon: "bubble.left.and.bubble.right.fill", value: "\(stats.totalSessions)", tint: StudioUI.arrianeRose)
-                        miniStat(icon: "star.fill", value: stats.averageGradeOutOf10.map { String(format: "%.1f", $0) } ?? "—", tint: StudioUI.amberGold)
-                        miniStat(icon: "book.closed.fill", value: viewModel.memory(for: avatar.id).relationship?.stage.shortTitle ?? "Inicio", tint: StudioUI.accentCyan)
-                        Spacer(minLength: 0)
-                        if isSelected {
-                            Text("ACTIVO")
-                                .font(.system(size: 7.5, weight: .black, design: .monospaced))
-                                .foregroundColor(StudioUI.successGreen)
-                        }
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 11, weight: .black))
-                            .foregroundColor(StudioUI.mutedWhite)
-                    }
-                    if let last = sessions.first {
-                        Text("Última: \(last.debrief.headline)")
-                            .font(.system(size: 10, weight: .medium, design: .rounded))
-                            .foregroundColor(StudioUI.mutedWhite)
-                            .lineLimit(1)
-                    }
-                }
+                .frame(width: 34, height: 34)
+                .overlay(
+                    Circle()
+                        .stroke(StudioUI.sheetBackground, lineWidth: 2)
+                )
+                .offset(x: CGFloat(index) * 20)
             }
-            .padding(11)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                avatar.palette.backdropTop.color.opacity(0.66),
-                                StudioUI.cardSurface
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .stroke(
-                        isSelected
-                            ? avatar.palette.accent.color.opacity(0.75)
-                            : avatar.palette.accent.color.opacity(0.22),
-                        lineWidth: isSelected ? 1.5 : 1
-                    )
-            )
+            if viewModel.contacts.count > shown.count {
+                Text("+\(viewModel.contacts.count - shown.count)")
+                    .font(.system(size: 10, weight: .black, design: .rounded))
+                    .foregroundColor(StudioUI.primaryWhite)
+                    .frame(width: 34, height: 34)
+                    .background(Circle().fill(StudioUI.controlBlackContainer))
+                    .overlay(Circle().stroke(StudioUI.sheetBackground, lineWidth: 2))
+                    .offset(x: CGFloat(shown.count) * 20)
+            }
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Abrir el perfil de \(avatar.name)")
+        .frame(width: 34 + CGFloat(min(viewModel.contacts.count, 4)) * 20, height: 34, alignment: .leading)
     }
 
-    private func miniStat(icon: String, value: String, tint: Color) -> some View {
-        HStack(spacing: 4) {
-            Image(systemName: icon)
-                .font(.system(size: 8.5, weight: .bold))
-                .foregroundColor(tint)
-            Text(value)
-                .font(.system(size: 8.5, weight: .black, design: .monospaced))
-                .foregroundColor(StudioUI.secondaryWhite)
-                .lineLimit(1)
+    private var contactStatusSummary: String {
+        let stages = viewModel.contacts.map {
+            viewModel.memory(for: $0.avatarID).relationship?.stage ?? .instagram
         }
-        .padding(.horizontal, 6)
-        .padding(.vertical, 4)
-        .background(Capsule().fill(Color.black.opacity(0.22)))
-    }
-
-    private func sectionTitle(_ title: String, subtitle: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title)
-                .font(.system(size: 11, weight: .black, design: .monospaced))
-                .foregroundColor(StudioUI.arrianeRose)
-                .tracking(1.3)
-            Text(subtitle)
-                .font(.system(size: 11, weight: .medium, design: .rounded))
-                .foregroundColor(StudioUI.mutedWhite)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    private var addAvatarCard: some View {
-        VStack(spacing: 10) {
-            Button(action: {
-                let profile = viewModel.addRandomAvatar()
-                detailAvatar = profile
-            }) {
-                HStack(spacing: 11) {
-                    ZStack {
-                        Circle()
-                            .fill(StudioUI.accentCyan.opacity(0.14))
-                            .frame(width: 42, height: 42)
-                        Image(systemName: "wand.and.stars")
-                            .font(.system(size: 16, weight: .bold))
-                            .foregroundColor(StudioUI.accentCyan)
-                    }
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Generar avatar al azar")
-                            .font(.system(size: 14, weight: .black, design: .rounded))
-                            .foregroundColor(StudioUI.primaryWhite)
-                        Text("Nombre poco común, contexto y ropa nuevos.")
-                            .font(.system(size: 11, weight: .medium, design: .rounded))
-                            .foregroundColor(StudioUI.mutedWhite)
-                    }
-                    Spacer(minLength: 0)
-                    Image(systemName: "sparkles")
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundColor(StudioUI.amberGold)
-                }
-                .padding(13)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(StudioUI.cardSurface))
-                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(StudioUI.subtleBorder, lineWidth: 1))
-            }
-            .buttonStyle(.plain)
-
-            Button(action: { showCreateAvatar = true }) {
-                HStack(spacing: 7) {
-                    Image(systemName: "plus.circle.fill")
-                        .font(.system(size: 13, weight: .bold))
-                    Text("Crear avatar personalizado")
-                        .font(.system(size: 13, weight: .bold, design: .rounded))
-                }
-                .foregroundColor(StudioUI.accentCyan)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 11)
-                .background(Capsule().fill(StudioUI.accentCyan.opacity(0.10)))
-                .overlay(Capsule().stroke(StudioUI.accentCyan.opacity(0.30), lineWidth: 1))
-            }
-            .buttonStyle(.plain)
-        }
+        let instagram = stages.filter { $0 == .instagram }.count
+        let whatsapp = stages.filter { $0 == .whatsapp }.count
+        let cita = stages.filter { $0 == .encuentro }.count
+        var parts: [String] = []
+        if instagram > 0 { parts.append("\(instagram) en Instagram") }
+        if whatsapp > 0 { parts.append("\(whatsapp) en WhatsApp") }
+        if cita > 0 { parts.append("\(cita) en cita") }
+        if parts.isEmpty { parts.append("Con Instagram conseguido") }
+        return parts.joined(separator: " · ")
     }
 
     // MARK: CTA fijo
 
     private func fixedCallCTA(action: @escaping () -> Void) -> some View {
-        let accent = StudioUI.arrianeRose
-        return VStack(spacing: 0) {
+        VStack(spacing: 0) {
             Button(action: action) {
                 HStack(spacing: 10) {
                     Image(systemName: "mappin.and.ellipse")
@@ -514,18 +261,12 @@ public struct ConversationLobbyView: View {
                     Image(systemName: "arrow.down.circle.fill")
                         .font(.system(size: 15, weight: .black))
                 }
-                .foregroundColor(.black)
+                .foregroundColor(StudioUI.primaryButtonForeground)
                 .padding(.horizontal, 20)
                 .padding(.vertical, 16)
-                .background(
-                    LinearGradient(
-                        colors: [accent, StudioUI.arrianeCoral],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    )
-                )
+                .background(StudioUI.primaryButtonBackground)
                 .clipShape(Capsule())
-                .shadow(color: accent.opacity(0.4), radius: 14, x: 0, y: 6)
+                .shadow(color: Color.white.opacity(0.18), radius: 14, x: 0, y: 6)
             }
             .buttonStyle(.plain)
             .accessibilityHint("Baja a la lista de lugares para entrar y conocer gente nueva")
@@ -541,6 +282,19 @@ public struct ConversationLobbyView: View {
             )
             .frame(height: 110)
         )
+    }
+
+    private func sectionTitle(_ title: String, subtitle: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+                .font(.system(size: 11, weight: .black, design: .monospaced))
+                .foregroundColor(StudioUI.mutedWhite)
+                .tracking(1.3)
+            Text(subtitle)
+                .font(.system(size: 11, weight: .medium, design: .rounded))
+                .foregroundColor(StudioUI.mutedWhite)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     private var disclaimer: some View {

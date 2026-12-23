@@ -225,7 +225,7 @@ struct LocationCastView: View {
                         }
                         Text(member.occupation)
                             .font(.system(size: 12, weight: .bold, design: .rounded))
-                            .foregroundColor(member.palette.accent.color)
+                            .foregroundColor(StudioUI.primaryWhite)
                             .lineLimit(2)
                         Text(member.activity)
                             .font(.system(size: 11.5, weight: .semibold, design: .rounded))
@@ -241,12 +241,12 @@ struct LocationCastView: View {
                 }
 
                 HStack(spacing: 7) {
-                    miniTag(icon: "book.closed.fill", text: stage.shortTitle, tint: StudioUI.accentCyan)
+                    miniTag(icon: "book.closed.fill", text: stage.shortTitle, tint: StudioUI.secondaryWhite)
                     if isContact {
                         miniTag(icon: "camera.fill", text: resolved.instagramHandle, tint: StudioUI.successGreen)
                     }
                     if let last = sessions.first {
-                        miniTag(icon: "bubble.left.and.bubble.right.fill", text: "\(last.debrief.gradeText) · \(sessions.count)", tint: StudioUI.arrianeRose)
+                        miniTag(icon: "bubble.left.and.bubble.right.fill", text: "\(last.debrief.gradeText) · \(sessions.count)", tint: StudioUI.secondaryWhite)
                     }
                     Spacer(minLength: 0)
                     HStack(spacing: 4) {
@@ -262,20 +262,12 @@ struct LocationCastView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [member.palette.backdropTop.color.opacity(0.62), StudioUI.cardSurface],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
+                    .fill(StudioUI.cardSurface)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 22, style: .continuous)
                     .stroke(
-                        isContact
-                            ? StudioUI.successGreen.opacity(0.55)
-                            : member.palette.accent.color.opacity(0.26),
+                        isContact ? StudioUI.successGreen.opacity(0.55) : StudioUI.subtleBorder,
                         lineWidth: isContact ? 1.4 : 1
                     )
             )
