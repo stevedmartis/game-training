@@ -1053,7 +1053,7 @@ Campos (`Codable` con decodificación tolerante para perfiles antiguos):
 
 - `setupComplete` → `isLiveVoiceActive = true`, `phase = .active`, `lastEngineSource = "Voz · Gemini Live 1"`, arranca el dictado local si se puede (`maybeStartDictationIfReady`).
 - Si `kickoffText` no está vacío (solo historia completada), el motor lo envía como `realtimeInput.text`.
-- En niveles activos, `kickoffText = ""` y la UI muestra la tarjeta de escena (`storyScene`) con contexto, carnada visible si existe, objetivo e instrucción; el placeholder del composer usa `scene.placeholder`. Arriane espera a que el usuario hable o escriba.
+- En niveles activos, `kickoffText = ""` y la UI expone la escena (`storyScene`) desde la card superior del avatar (o una barra compacta en modo texto): al abrir **Cómo está y abridores** se muestran contexto, carnada visible si existe, objetivo e instrucción; el placeholder del composer usa `scene.placeholder`. Arriane espera a que el usuario hable o escriba.
 
 ### 6.4. Turno de voz: dictado continuo a borrador editable
 
@@ -1368,7 +1368,7 @@ El botón **Copiar** (cabecera) y **Copiar informe completo** (pie) copian al po
 ### 8.2. Sesión (`LiveConversationView`)
 
 - **Connecting:** «Llamando a Arriane» / «Preparando la voz en vivo…» con opción **Cancelar** (cierra con confirmación sin evaluar, igual que la X).
-- **Cabecera:** avatar/estado, nombre, edad y contexto del avatar activo, modo y nivel, objetivo de la etapa, X de salida (siempre con confirmación; descarta sin evaluar, incluso si hubo interacción) e interrupción. La card superior del chat muestra la escena propia de ese avatar (lugar, actividad, ropa, situación y cómo está); al tocarla o pulsar el icono de información se abre la guía con 2–3 abridores posibles para esa escena, con su contexto y botón de copiar.
+- **Cabecera:** avatar/estado, nombre, edad y contexto del avatar activo, modo y nivel, objetivo de la etapa, X de salida (siempre con confirmación; descarta sin evaluar, incluso si hubo interacción) e interrupción. La card superior del avatar (con ondas fluidas en gradiente de pelo, ojos y piel del personaje) abre al tocarla la guía **Cómo está y abridores**: ficha de la escena propia de ese avatar (cómo está, lugar, actividad, ropa, situación, carnada, objetivo e instrucción) y 2–3 abridores posibles con botón de copiar. El historial del chat ya no repite la tarjeta grande de escena; en modo texto se muestra una barra compacta **Cómo está y abridores** que abre el mismo panel.
 - **Banner de objetivo cumplido** con botón **Evaluar** (único camino a la evaluación junto con el botón inferior). En encuentros de lugar sin promocionar se añade un aviso en vivo: «Consigue su Instagram para guardar el contacto» y, al lograrlo, «Termina la sesión para guardar el contacto»; el banner de logro recuerda «Termina la sesión para guardar el contacto.»
 - **Card de chat scrollable** compartida por voz y texto, con burbujas; auto-scroll al final; botón **Últimos** si el usuario subió a leer; burbujas de Arriane interrumpidas marcadas «interrumpida»; streaming palabra a palabra con cursor en el borrador de Arriane.
 - **Composer** único (voz y texto) con botón de micrófono/dictado, campo editable y botón de enviar; fondo sólido opaco.

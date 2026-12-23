@@ -220,6 +220,11 @@ public struct LiveConversationView: View {
         if inputFocused { inputFocused = false }
     }
 
+    private func openSceneInfo() {
+        dismissKeyboard()
+        showOpenerGuide = true
+    }
+
     /// La X (y Cancelar durante la conexión) solo cierra con confirmación y nunca
     /// evalúa: si hubo interacción se descarta sin análisis; si no la hubo se avisa
     /// que no se evaluará ni guardará. La evaluación se dispara únicamente desde el
@@ -554,78 +559,88 @@ public struct LiveConversationView: View {
     }
 
     private var voiceHeader: some View {
-        HStack(spacing: 12) {
-            ArrianeAvatarView(
-                state: avatarState,
-                audioLevel: viewModel.outputLevel,
-                inputLevel: viewModel.inputLevel,
-                size: 62,
-                palette: viewModel.selectedAvatar.palette,
-                accessory: viewModel.selectedAvatar.accessory,
-                accessibilityName: viewModel.selectedAvatar.name
-            )
+        HStack(spacing: 10) {
+            Button(action: openSceneInfo) {
+                HStack(spacing: 12) {
+                    ArrianeAvatarView(
+                        state: avatarState,
+                        audioLevel: viewModel.outputLevel,
+                        inputLevel: viewModel.inputLevel,
+                        size: 62,
+                        palette: viewModel.selectedAvatar.palette,
+                        accessory: viewModel.selectedAvatar.accessory,
+                        accessibilityName: viewModel.selectedAvatar.name
+                    )
 
-            VStack(alignment: .leading, spacing: 5) {
-                HStack(spacing: 6) {
-                    Text(viewModel.selectedAvatar.name)
-                        .font(.system(size: 17, weight: .black, design: .rounded))
-                        .foregroundColor(StudioUI.primaryWhite)
-                    Text("\(viewModel.selectedAvatar.age)")
-                        .font(.system(size: 9, weight: .black, design: .monospaced))
-                        .foregroundColor(StudioUI.secondaryWhite)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(Capsule().fill(Color.white.opacity(0.08)))
-                        .overlay(Capsule().stroke(StudioUI.subtleBorder, lineWidth: 0.8))
-                }
-                Text("\(viewModel.selectedAvatar.contextTitle) · \(viewModel.selectedAvatar.activity)")
-                    .font(.system(size: 10.5, weight: .semibold, design: .rounded))
-                    .foregroundColor(StudioUI.secondaryWhite)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.72)
-                HStack(spacing: 5) {
-                    Image(systemName: statusIconName)
-                        .font(.system(size: 9.5, weight: .black))
-                        .symbolEffect(
-                            .pulse,
-                            options: .repeating,
-                            isActive: viewModel.isUserDictating && !viewModel.isMuted && !viewModel.isArrianeSpeaking
-                        )
-                    Text(statusText)
-                        .font(.system(size: 11, weight: .bold, design: .rounded))
-                        .tracking(0.3)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.78)
-                }
-                .foregroundColor(statusColor)
-                .padding(.horizontal, 9)
-                .padding(.vertical, 4.5)
-                .background(Capsule(style: .continuous).fill(Color.black.opacity(0.38)))
-                .overlay(Capsule(style: .continuous).stroke(statusColor.opacity(0.32), lineWidth: 0.8))
-            }
-
-            Spacer(minLength: 0)
-
-            ZStack(alignment: .trailing) {
-                if viewModel.isArrianeSpeaking {
-                    Button(action: { viewModel.interruptArriane() }) {
-                        HStack(spacing: 5) {
-                            Image(systemName: "stop.fill")
-                                .font(.system(size: 9, weight: .bold))
-                            Text("Interrumpir")
-                                .font(.system(size: 11, weight: .bold, design: .rounded))
+                    VStack(alignment: .leading, spacing: 5) {
+                        HStack(spacing: 6) {
+                            Text(viewModel.selectedAvatar.name)
+                                .font(.system(size: 17, weight: .black, design: .rounded))
+                                .foregroundColor(StudioUI.primaryWhite)
+                            Text("\(viewModel.selectedAvatar.age)")
+                                .font(.system(size: 9, weight: .black, design: .monospaced))
+                                .foregroundColor(StudioUI.secondaryWhite)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(Capsule().fill(Color.white.opacity(0.08)))
+                                .overlay(Capsule().stroke(StudioUI.subtleBorder, lineWidth: 0.8))
                         }
-                        .foregroundColor(StudioUI.primaryWhite)
-                        .padding(.horizontal, 11)
-                        .padding(.vertical, 7)
-                        .background(Capsule().fill(StudioUI.controlBlackContainer))
-                        .overlay(Capsule().stroke(StudioUI.arrianeRose.opacity(0.55), lineWidth: 1))
+                        HStack(spacing: 4) {
+                            Text("\(viewModel.selectedAvatar.contextTitle) · \(viewModel.selectedAvatar.activity)")
+                                .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                                .foregroundColor(StudioUI.secondaryWhite)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.72)
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 9, weight: .black))
+                                .foregroundColor(StudioUI.primaryWhite.opacity(0.72))
+                        }
+                        HStack(spacing: 5) {
+                            Image(systemName: statusIconName)
+                                .font(.system(size: 9.5, weight: .black))
+                                .symbolEffect(
+                                    .pulse,
+                                    options: .repeating,
+                                    isActive: viewModel.isUserDictating && !viewModel.isMuted && !viewModel.isArrianeSpeaking
+                                )
+                            Text(statusText)
+                                .font(.system(size: 11, weight: .bold, design: .rounded))
+                                .tracking(0.3)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.78)
+                        }
+                        .foregroundColor(statusColor)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 4.5)
+                        .background(Capsule(style: .continuous).fill(Color.black.opacity(0.38)))
+                        .overlay(Capsule(style: .continuous).stroke(statusColor.opacity(0.32), lineWidth: 0.8))
                     }
-                    .buttonStyle(.plain)
-                    .transition(.opacity)
+
+                    Spacer(minLength: 0)
                 }
+                .contentShape(Rectangle())
             }
-            .frame(height: 30)
+            .buttonStyle(.plain)
+            .accessibilityLabel("Ver cómo está \(viewModel.selectedAvatar.name) y abridores")
+            .accessibilityHint("Abre los detalles de la escena y ejemplos de abridores.")
+
+            if viewModel.isArrianeSpeaking {
+                Button(action: { viewModel.interruptArriane() }) {
+                    HStack(spacing: 5) {
+                        Image(systemName: "stop.fill")
+                            .font(.system(size: 9, weight: .bold))
+                        Text("Interrumpir")
+                            .font(.system(size: 11, weight: .bold, design: .rounded))
+                    }
+                    .foregroundColor(StudioUI.primaryWhite)
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 7)
+                    .background(Capsule().fill(StudioUI.controlBlackContainer))
+                    .overlay(Capsule().stroke(StudioUI.arrianeRose.opacity(0.55), lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+                .transition(.opacity)
+            }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 11)
@@ -633,7 +648,11 @@ public struct LiveConversationView: View {
             ZStack {
                 RoundedRectangle(cornerRadius: 22, style: .continuous)
                     .fill(Color(red: 0.075, green: 0.07, blue: 0.105).opacity(0.92))
-                ArrianeListeningWaves(mode: voiceHeaderWaveMode, level: voiceHeaderWaveLevel)
+                ArrianeListeningWaves(
+                    mode: voiceHeaderWaveMode,
+                    level: voiceHeaderWaveLevel,
+                    avatarPalette: viewModel.selectedAvatar.palette
+                )
                     .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                 // Viñeta suave para que nombre, estado y avatar se lean siempre bien.
                 RoundedRectangle(cornerRadius: 22, style: .continuous)
@@ -858,6 +877,11 @@ public struct LiveConversationView: View {
 
     private var textStage: some View {
         VStack(spacing: 0) {
+            if viewModel.storyScene != nil {
+                sceneInfoBar
+                    .padding(.horizontal, 12)
+                    .padding(.top, 8)
+            }
             chatCard
                 .padding(.horizontal, 12)
                 .padding(.top, 8)
@@ -880,6 +904,46 @@ public struct LiveConversationView: View {
                     }
                 }
         }
+    }
+
+    /// Barra compacta de contexto para el modo texto: no repite el avatar y abre
+    /// la ficha de cómo está con los abridores sugeridos.
+    private var sceneInfoBar: some View {
+        Button(action: openSceneInfo) {
+            HStack(spacing: 8) {
+                Image(systemName: "info.circle.fill")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundColor(StudioUI.primaryWhite)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("CÓMO ESTÁ Y ABRIDORES")
+                        .font(.system(size: 9, weight: .black, design: .monospaced))
+                        .tracking(0.9)
+                        .foregroundColor(StudioUI.mutedWhite)
+                    if let scene = viewModel.storyScene {
+                        Text(scene.title)
+                            .font(.system(size: 11.5, weight: .semibold, design: .rounded))
+                            .foregroundColor(StudioUI.primaryWhite)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.78)
+                    }
+                }
+                Spacer(minLength: 6)
+                Text("INFO")
+                    .font(.system(size: 9, weight: .black, design: .monospaced))
+                    .tracking(0.8)
+                    .foregroundColor(StudioUI.primaryWhite.opacity(0.72))
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 10, weight: .black))
+                    .foregroundColor(StudioUI.primaryWhite.opacity(0.72))
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(RoundedRectangle(cornerRadius: 15, style: .continuous).fill(Color.white.opacity(0.05)))
+            .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(StudioUI.subtleBorder.opacity(0.8), lineWidth: 1))
+            .contentShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Ver cómo está \(viewModel.selectedAvatar.name) y abridores")
     }
 
     private var textComposerKeyboardShift: CGFloat {
@@ -911,10 +975,7 @@ public struct LiveConversationView: View {
             ZStack(alignment: .bottomTrailing) {
                 ScrollView(showsIndicators: false) {
                     LazyVStack(spacing: 10) {
-                        if let scene = viewModel.storyScene {
-                            storySceneCard(scene)
-                                .id("chat-hint")
-                        } else if viewModel.messages.isEmpty && trimmedLiveArrianeDraft.isEmpty && !viewModel.isArrianeThinking {
+                        if viewModel.messages.isEmpty && trimmedLiveArrianeDraft.isEmpty && !viewModel.isArrianeThinking {
                             emptyChatHint
                                 .id("chat-hint")
                         }
@@ -991,149 +1052,6 @@ public struct LiveConversationView: View {
             }
             .animation(.easeInOut(duration: 0.18), value: isPinnedToBottom)
         }
-    }
-
-    /// Tarjeta de escena del avatar activo: contexto real (lugar, actividad, ropa),
-    /// cómo está, carnada y objetivo. Sirve de guía de abridores: al tocarla o
-    /// pulsar el icono de información se abren 2–3 abridores posibles.
-    private func storySceneCard(_ scene: StoryScene) -> some View {
-        let avatar = viewModel.selectedAvatar
-        let accent = StudioUI.primaryWhite
-        let accentSecondary = StudioUI.secondaryWhite
-        return VStack(alignment: .leading, spacing: 11) {
-            HStack(spacing: 10) {
-                ArrianeAvatarView(
-                    state: avatarState,
-                    audioLevel: 0,
-                    inputLevel: 0,
-                    size: 44,
-                    palette: avatar.palette,
-                    accessory: avatar.accessory,
-                    accessibilityName: avatar.name
-                )
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 6) {
-                        Text(avatar.name)
-                            .font(.system(size: 15, weight: .black, design: .rounded))
-                            .foregroundColor(StudioUI.primaryWhite)
-                        Text("\(avatar.age)")
-                            .font(.system(size: 9, weight: .black, design: .monospaced))
-                            .foregroundColor(accent)
-                            .padding(.horizontal, 5)
-                            .padding(.vertical, 1.5)
-                            .background(Capsule().fill(accent.opacity(0.16)))
-                            .overlay(Capsule().stroke(accent.opacity(0.4), lineWidth: 0.8))
-                    }
-                    Text(avatar.contextTitle)
-                        .font(.system(size: 10.5, weight: .bold, design: .rounded))
-                        .foregroundColor(StudioUI.secondaryWhite)
-                        .lineLimit(2)
-                }
-                Spacer(minLength: 6)
-                Button(action: { showOpenerGuide = true }) {
-                    HStack(spacing: 4) {
-                        Image(systemName: "info.circle.fill")
-                            .font(.system(size: 14, weight: .bold))
-                        Text("Abridores")
-                            .font(.system(size: 10, weight: .black, design: .monospaced))
-                    }
-                    .foregroundColor(accent)
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 6)
-                    .background(Capsule().fill(accent.opacity(0.14)))
-                    .overlay(Capsule().stroke(accent.opacity(0.42), lineWidth: 1))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Ver abridores para \(avatar.name)")
-            }
-
-            HStack(spacing: 6) {
-                Image(systemName: scene.stage.icon)
-                    .font(.system(size: 11, weight: .black))
-                Text(scene.title.uppercased())
-                    .font(.system(size: 10, weight: .black, design: .monospaced))
-                    .tracking(1.2)
-            }
-            .foregroundColor(accent)
-
-            VStack(alignment: .leading, spacing: 4) {
-                Label("CÓMO ESTÁ", systemImage: "person.fill")
-                    .font(.system(size: 9, weight: .black, design: .monospaced))
-                    .tracking(1.0)
-                    .foregroundColor(StudioUI.mutedWhite)
-                Text("\(avatar.name) está \(avatar.activity), en \(avatar.location). Lleva \(avatar.outfit).")
-                    .font(.system(size: 12, weight: .semibold, design: .rounded))
-                    .foregroundColor(StudioUI.primaryWhite)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(10)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(accent.opacity(0.08)))
-            .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(accent.opacity(0.22), lineWidth: 1))
-
-            Text(scene.context)
-                .font(.system(size: 13, weight: .medium, design: .rounded))
-                .foregroundColor(StudioUI.primaryWhite)
-                .fixedSize(horizontal: false, vertical: true)
-
-            if let bait = scene.bait, !bait.isEmpty {
-                HStack(alignment: .top, spacing: 8) {
-                    Image(systemName: "camera.circle.fill")
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundColor(StudioUI.accentCyan)
-                    Text("Carnada: \(bait)")
-                        .font(.system(size: 12, weight: .semibold, design: .rounded))
-                        .foregroundColor(StudioUI.primaryWhite)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(10)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(StudioUI.accentCyan.opacity(0.10)))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(StudioUI.accentCyan.opacity(0.28), lineWidth: 1))
-            }
-
-            HStack(alignment: .top, spacing: 8) {
-                Image(systemName: "target")
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundColor(StudioUI.amberGold)
-                Text(scene.objective)
-                    .font(.system(size: 12, weight: .semibold, design: .rounded))
-                    .foregroundColor(StudioUI.secondaryWhite)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            Text(scene.instruction)
-                .font(.system(size: 11, weight: .bold, design: .rounded))
-                .foregroundColor(accent)
-                .fixedSize(horizontal: false, vertical: true)
-
-            HStack(spacing: 5) {
-                Image(systemName: "hand.tap.fill")
-                    .font(.system(size: 10, weight: .bold))
-                Text("Toca la tarjeta o el icono de información para ver 2–3 abridores para esta escena.")
-                    .font(.system(size: 10, weight: .bold, design: .rounded))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .foregroundColor(accentSecondary)
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [accent.opacity(0.14), accentSecondary.opacity(0.08)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(accent.opacity(0.34), lineWidth: 1)
-        )
-        .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .onTapGesture { showOpenerGuide = true }
     }
 
     private var emptyChatHint: some View {
@@ -1384,17 +1302,18 @@ public struct LiveConversationView: View {
     }
 }
 
-// MARK: - Guía de abridores de la llamada
+// MARK: - Guía de contexto y abridores de la llamada
 
-/// Panel que se abre desde la tarjeta de escena de la llamada. Muestra el contexto
-/// real del avatar (lugar, actividad, outfit y situación) y 2–3 abridores posibles
-/// pensados para esa escena concreta.
+/// Panel que se abre desde la tarjeta superior del avatar (o desde la barra
+/// compacta del modo texto). Muestra cómo está el avatar en la escena, su
+/// contexto real y 2–3 abridores posibles pensados para esa situación.
 private struct OpenerGuideSheet: View {
     @ObservedObject var viewModel: ConversationViewModel
     @Environment(\.dismiss) private var dismiss
     @State private var copiedIndex: Int?
 
     private var avatar: AvatarProfile { viewModel.selectedAvatar }
+    private var scene: StoryScene? { viewModel.storyScene }
 
     private var openers: [String] {
         LocalConversationDebriefer.coachingOpeners(
@@ -1422,7 +1341,7 @@ private struct OpenerGuideSheet: View {
                             accessibilityName: avatar.name
                         )
                         VStack(alignment: .leading, spacing: 3) {
-                            Text("ABRIDORES PARA \(avatar.name.uppercased())")
+                            Text("CÓMO ESTÁ Y ABRIDORES")
                                 .font(.system(size: 10.5, weight: .black, design: .monospaced))
                                 .tracking(1.1)
                                 .foregroundColor(accent)
@@ -1443,10 +1362,14 @@ private struct OpenerGuideSheet: View {
                         .accessibilityLabel("Cerrar")
                     }
 
-                    Text("Abridores posibles para esta escena. La idea es provocar risa desde algo evidente de \(avatar.name) o del momento, dicho de forma ambigua y graciosa, nunca hiriente.")
+                    Text("Así está \(avatar.name) en esta escena y 2–3 abridores posibles. La idea es provocar risa desde algo evidente de \(avatar.name) o del momento, dicho de forma ambigua y graciosa, nunca hiriente.")
                         .font(.system(size: 12, weight: .medium, design: .rounded))
                         .foregroundColor(StudioUI.secondaryWhite)
                         .fixedSize(horizontal: false, vertical: true)
+
+                    if let scene {
+                        sceneCard(scene, accent: accent)
+                    }
 
                     contextCard(accent: accent)
 
@@ -1497,6 +1420,74 @@ private struct OpenerGuideSheet: View {
         .preferredColorScheme(.dark)
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
+    }
+
+    private func sceneCard(_ scene: StoryScene, accent: Color) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 6) {
+                Image(systemName: scene.stage.icon)
+                    .font(.system(size: 11, weight: .black))
+                Text(scene.title.uppercased())
+                    .font(.system(size: 10, weight: .black, design: .monospaced))
+                    .tracking(1.1)
+            }
+            .foregroundColor(accent)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Label("CÓMO ESTÁ", systemImage: "person.fill")
+                    .font(.system(size: 9, weight: .black, design: .monospaced))
+                    .tracking(1.0)
+                    .foregroundColor(StudioUI.mutedWhite)
+                Text("\(avatar.name) está \(avatar.activity), en \(avatar.location). Lleva \(avatar.outfit).")
+                    .font(.system(size: 12.5, weight: .semibold, design: .rounded))
+                    .foregroundColor(StudioUI.primaryWhite)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(accent.opacity(0.08)))
+            .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(accent.opacity(0.22), lineWidth: 1))
+
+            Text(scene.context)
+                .font(.system(size: 13, weight: .medium, design: .rounded))
+                .foregroundColor(StudioUI.primaryWhite)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if let bait = scene.bait, !bait.isEmpty {
+                HStack(alignment: .top, spacing: 8) {
+                    Image(systemName: "camera.circle.fill")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundColor(StudioUI.accentCyan)
+                    Text("Carnada: \(bait)")
+                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                        .foregroundColor(StudioUI.primaryWhite)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(StudioUI.accentCyan.opacity(0.10)))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(StudioUI.accentCyan.opacity(0.28), lineWidth: 1))
+            }
+
+            HStack(alignment: .top, spacing: 8) {
+                Image(systemName: "target")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundColor(StudioUI.amberGold)
+                Text(scene.objective)
+                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .foregroundColor(StudioUI.secondaryWhite)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Text(scene.instruction)
+                .font(.system(size: 11, weight: .bold, design: .rounded))
+                .foregroundColor(accent)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(13)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.white.opacity(0.04)))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(StudioUI.subtleBorder, lineWidth: 1))
     }
 
     private func contextCard(accent: Color) -> some View {
