@@ -863,7 +863,7 @@ struct AvatarDetailView: View {
                 HStack(spacing: 10) {
                     Image(systemName: "phone.fill")
                         .font(.system(size: 16, weight: .black))
-                    Text("Llamar a \(avatar.name)")
+                    Text("Hablar con \(avatar.name)")
                         .font(.system(size: 17, weight: .black, design: .rounded))
                     Spacer()
                     Image(systemName: "waveform.and.mic")
@@ -928,7 +928,10 @@ struct AvatarDetailView: View {
         viewModel.selectAvatar(id: avatar.id)
         dismiss()
         Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 320_000_000)
+            // Espera a que se cierre la hoja de detalle; las hojas padre (lugar,
+            // contactos o personajes) se cierran al cambiar `phase` para que la
+            // conversación quede por encima y no tapada por el bottom sheet.
+            try? await Task.sleep(nanoseconds: 460_000_000)
             viewModel.startSession(inputMode: mode)
         }
     }
@@ -937,7 +940,7 @@ struct AvatarDetailView: View {
         viewModel.selectAvatar(id: avatar.id)
         dismiss()
         Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 320_000_000)
+            try? await Task.sleep(nanoseconds: 460_000_000)
             viewModel.openDebrief(for: session)
         }
     }

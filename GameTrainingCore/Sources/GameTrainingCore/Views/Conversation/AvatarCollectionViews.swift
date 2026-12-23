@@ -155,6 +155,10 @@ struct CharactersSheetView: View {
         .sheet(isPresented: $showCreateAvatar) {
             CreateAvatarView(viewModel: viewModel)
         }
+        .onChange(of: viewModel.phase) { newPhase in
+            guard newPhase != .idle else { return }
+            dismiss()
+        }
         .preferredColorScheme(.dark)
     }
 
@@ -291,6 +295,10 @@ struct ContactsSheetView: View {
         }
         .sheet(item: $detailAvatar) { avatar in
             AvatarDetailView(viewModel: viewModel, avatar: avatar)
+        }
+        .onChange(of: viewModel.phase) { newPhase in
+            guard newPhase != .idle else { return }
+            dismiss()
         }
         .preferredColorScheme(.dark)
     }

@@ -58,6 +58,12 @@ struct LocationCastView: View {
         .sheet(item: $detailAvatar) { avatar in
             AvatarDetailView(viewModel: viewModel, avatar: avatar)
         }
+        .onChange(of: viewModel.phase) { newPhase in
+            // Al iniciar una conversación o abrir un debrief, la hoja del lugar debe
+            // cerrarse para que la sesión a pantalla completa quede visible encima.
+            guard newPhase != .idle else { return }
+            dismiss()
+        }
         .preferredColorScheme(.dark)
     }
 
