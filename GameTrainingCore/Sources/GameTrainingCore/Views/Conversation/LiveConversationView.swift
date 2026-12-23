@@ -103,21 +103,6 @@ public struct LiveConversationView: View {
                         .transition(.opacity.combined(with: .move(edge: .top)))
                 }
 
-                if let achieved = viewModel.liveAchievedStoryOutcome {
-                    stageAchievedBanner(achieved)
-                        .padding(.horizontal, 16)
-                        .padding(.top, 10)
-                        .transition(.opacity.combined(with: .move(edge: .top)))
-                }
-
-                if viewModel.selectedAvatar.origin == .locationEncounter,
-                   viewModel.contact(for: viewModel.selectedAvatar.id) == nil {
-                    encounterSaveBanner
-                        .padding(.horizontal, 16)
-                        .padding(.top, 8)
-                        .transition(.opacity.combined(with: .move(edge: .top)))
-                }
-
                 if isConnecting {
                     connectingStage
                 } else if isLiveVoiceStage {
@@ -129,6 +114,20 @@ public struct LiveConversationView: View {
                 }
             }
 
+            // Toast/snackbar flotante: informa del objetivo conseguido sin ocupar
+            // espacio de layout ni tapar la cabecera ni el avatar.
+            if let achieved = viewModel.liveAchievedStoryOutcome, isLiveVoiceStage || isTextStage {
+                VStack {
+                    Spacer()
+                    stageAchievedSnackbar(achieved)
+                        .padding(.horizontal, 14)
+                        .padding(.bottom, achievedSnackbarBottomPadding)
+                        .offset(y: -achievedSnackbarKeyboardShift)
+                }
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .zIndex(2)
+            }
+
             if viewModel.phase == .ending {
                 debriefLoadingOverlay
                     .transition(.opacity)
@@ -136,6 +135,7 @@ public struct LiveConversationView: View {
         }
         .animation(.easeInOut(duration: 0.22), value: viewModel.phase)
         .animation(.easeInOut(duration: 0.2), value: viewModel.noticeMessage)
+        .animation(.spring(response: 0.36, dampingFraction: 0.82), value: stageGoalAchieved)
         // El teclado no debe encoger ni empujar toda la pantalla: solo el composer
         // se desplaza por encima del teclado y el resto queda fijo detrás.
         .ignoresSafeArea(.keyboard, edges: .bottom)
@@ -259,90 +259,69 @@ public struct LiveConversationView: View {
         return "Objetivo: \(stage.goal)"
     }
 
-    /// Aviso en vivo de que el objetivo de la etapa ya cuenta (Arriane aceptó de
-    /// forma explícita) con acceso directo a terminar y evaluar.
-    private func stageAchievedBanner(_ outcome: StoryOutcome) -> some View {
-        HStack(alignment: .center, spacing: 10) {
+    private var achievedSnackbarBottomPadding: CGFloat {
+        if isLiveVoiceStage { return voiceFooterHeight + 70 }
+        return textFooterHeight + 74
+    }
+
+    private var achievedSnackbarKeyboardShift: CGFloat {
+        if isLiveVoiceStage { return voiceComposerKeyboardShift }
+        if isTextStage { return textComposerKeyboardShift }
+        return 0
+    }
+
+    /// Snackbar flotante cuando Arriane acepta de forma explícita el objetivo de la
+    /// etapa: informa del avance y ofrece evaluar sin ocupar espacio arriba.
+    private func stageAchievedSnackbar(_ outcome: StoryOutcome) -> some View {
+        let isEncounterPending = viewModel.selectedAvatar.origin == .locationEncounter
+            && viewModel.contact(for: viewModel.selectedAvatar.id) == nil
+        return HStack(spacing: 10) {
             Image(systemName: "checkmark.seal.fill")
                 .font(.system(size: 18, weight: .bold))
                 .foregroundColor(StudioUI.successGreen)
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 1) {
                 Text(outcome.title)
-                    .font(.system(size: 13, weight: .black, design: .rounded))
+                    .font(.system(size: 12, weight: .black, design: .rounded))
                     .foregroundColor(StudioUI.primaryWhite)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.85)
-                Text(stageGoalAchieved && viewModel.selectedAvatar.origin == .locationEncounter
-                     ? "Termina la sesión para guardar el contacto."
-                     : "Ya lo conseguiste. Termina y evalúa para guardar el avance.")
-                    .font(.system(size: 11, weight: .medium, design: .rounded))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.76)
+                Text(isEncounterPending
+                     ? "Termina y evalúa para guardar el contacto."
+                     : "Ya cuenta. Evalúa para guardar el avance.")
+                    .font(.system(size: 10.5, weight: .semibold, design: .rounded))
                     .foregroundColor(StudioUI.secondaryWhite)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.76)
             }
-            Spacer(minLength: 0)
-            Button(action: {
-                finishAndEvaluate()
-            }) {
-                HStack(spacing: 5) {
+            Spacer(minLength: 4)
+            Button(action: finishAndEvaluate) {
+                HStack(spacing: 4) {
                     Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.system(size: 10, weight: .bold))
                     Text("Evaluar")
-                        .font(.system(size: 12, weight: .bold, design: .rounded))
+                        .font(.system(size: 11, weight: .black, design: .rounded))
                 }
                 .foregroundColor(.black)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 7)
                 .background(Capsule().fill(StudioUI.successGreen))
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Terminar y evaluar")
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, 10)
+        .padding(.vertical, 9)
         .background(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(Color(red: 0.06, green: 0.11, blue: 0.09))
+                .fill(Color(red: 0.06, green: 0.10, blue: 0.085).opacity(0.97))
         )
         .overlay(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .stroke(StudioUI.successGreen.opacity(0.55), lineWidth: 1)
         )
-        .shadow(color: StudioUI.successGreen.opacity(0.16), radius: 12, x: 0, y: 4)
-    }
-
-    /// Aviso en vivo para encuentros de lugar: solo se guardan como contacto si
-    /// consigues su Instagram y terminas la sesión (no si descartas con la X).
-    private var encounterSaveBanner: some View {
-        let achieved = stageGoalAchieved
-        return HStack(alignment: .center, spacing: 10) {
-            Image(systemName: achieved ? "person.crop.circle.badge.checkmark" : "person.crop.circle.badge.plus")
-                .font(.system(size: 17, weight: .bold))
-                .foregroundColor(achieved ? StudioUI.successGreen : StudioUI.amberGold)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(achieved
-                     ? "Termina la sesión para guardar el contacto"
-                     : "Consigue su Instagram para guardar el contacto")
-                    .font(.system(size: 12, weight: .black, design: .rounded))
-                    .foregroundColor(StudioUI.primaryWhite)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text("Si sales sin guardar, \(viewModel.selectedAvatar.name) desaparece al dejar el lugar.")
-                    .font(.system(size: 10.5, weight: .medium, design: .rounded))
-                    .foregroundColor(StudioUI.secondaryWhite)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 9)
-        .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill((achieved ? StudioUI.successGreen : StudioUI.amberGold).opacity(0.09))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke((achieved ? StudioUI.successGreen : StudioUI.amberGold).opacity(0.4), lineWidth: 1)
-        )
-        .accessibilityElement(children: .combine)
+        .shadow(color: Color.black.opacity(0.45), radius: 16, x: 0, y: 6)
+        .shadow(color: StudioUI.successGreen.opacity(0.14), radius: 12, x: 0, y: 2)
+        .accessibilityElement(children: .contain)
     }
 
     // MARK: Fondo
@@ -369,7 +348,7 @@ public struct LiveConversationView: View {
     // MARK: Barra superior
 
     private var topBar: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 10) {
             Button(action: { requestExit() }) {
                 Image(systemName: "xmark")
                     .font(.system(size: 14, weight: .black))
@@ -380,28 +359,40 @@ public struct LiveConversationView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Cerrar sin evaluar")
-            .accessibilityHint("Pide confirmación y descarta la sesión sin analizarla. Para evaluar, usa el botón Terminar y evaluar o Evaluar.")
+            .accessibilityHint("Pide confirmación y descarta la sesión sin analizarla. Para evaluar, usa el botón Terminar y evaluar, Evaluar o Ir a evaluar.")
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text(viewModel.selectedAvatar.name.uppercased())
-                    .font(.system(size: 11, weight: .black, design: .monospaced))
-                    .foregroundColor(StudioUI.arrianeRose)
-                    .tracking(1.4)
-                Text("\(viewModel.mode.title) · Nivel \(viewModel.difficulty.rawValue)")
-                    .font(.system(size: 12, weight: .semibold, design: .rounded))
-                    .foregroundColor(StudioUI.secondaryWhite)
-                HStack(spacing: 4) {
-                    Image(systemName: stageGoalAchieved ? "checkmark.seal.fill" : "target")
-                        .font(.system(size: 9, weight: .bold))
+            if stageGoalAchieved {
+                Button(action: finishAndEvaluate) {
+                    HStack(spacing: 5) {
+                        Image(systemName: "checkmark.seal.fill")
+                            .font(.system(size: 11, weight: .bold))
+                        Text("Ir a evaluar")
+                            .font(.system(size: 12, weight: .black, design: .rounded))
+                            .lineLimit(1)
+                    }
+                    .foregroundColor(.black)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(Capsule().fill(StudioUI.successGreen))
+                    .shadow(color: StudioUI.successGreen.opacity(0.3), radius: 8, x: 0, y: 3)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Ir a evaluar la sesión")
+                .accessibilityHint("Termina la conversación y abre el debrief.")
+            } else {
+                HStack(spacing: 5) {
+                    Image(systemName: "target")
+                        .font(.system(size: 10, weight: .bold))
                     Text(stageGoalText)
-                        .font(.system(size: 10, weight: .bold, design: .rounded))
+                        .font(.system(size: 12, weight: .bold, design: .rounded))
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                 }
-                .foregroundColor(stageGoalAchieved ? StudioUI.successGreen : StudioUI.amberGold)
+                .foregroundColor(StudioUI.amberGold)
+                .accessibilityElement(children: .combine)
             }
 
-            Spacer()
+            Spacer(minLength: 4)
 
             HStack(spacing: 6) {
                 Circle()

@@ -55,22 +55,20 @@ public struct ConversationDebriefView: View {
             ?? AvatarCatalog.defaultAvatar
     }
 
-    /// Contacto recién promocionado al guardar esta sesión (para el banner de debrief).
-    private var promotedContact: ContactRecord? {
+    /// Contacto guardado a partir de esta sesión: el recién promocionado al evaluar
+    /// o el que quedó guardado si se reabre después el debrief de ese encuentro.
+    private var savedContact: ContactRecord? {
         if let last = viewModel.lastPromotedContact, last.avatarID == presentation.avatarID {
             return last
         }
-        return nil
+        guard avatarProfile.origin == .contact,
+              let contact = viewModel.contact(for: presentation.avatarID) else { return nil }
+        return abs(contact.savedAt.timeIntervalSince(presentation.date)) < 600 ? contact : nil
     }
 
     /// Encuentro de lugar que no consiguió Instagram y no se guardó como contacto.
     private var isEphemeralEncounter: Bool {
         avatarProfile.origin == .locationEncounter && viewModel.contact(for: presentation.avatarID) == nil
-    }
-
-    private var suggestedOpeners: [String] {
-        if !debrief.suggestedOpeners.isEmpty { return debrief.suggestedOpeners }
-        return LocalConversationDebriefer.suggestedOpeners(for: avatarProfile, messages: presentation.transcript)
     }
 
     private func suggestion(for test: ConversationTestEvent) -> String {
@@ -85,8 +83,8 @@ public struct ConversationDebriefView: View {
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 16) {
                     topBar
-                    if let saved = promotedContact {
-                        savedContactBanner(saved)
+                    if savedContact != nil || isEphemeralEncounter {
+                        encounterStatusBanner
                     }
                     heroCard
                     storyOutcomeCard
@@ -97,9 +95,6 @@ public struct ConversationDebriefView: View {
                     }
                     if let opener = openerEvaluation {
                         openerCard(opener)
-                    }
-                    if !suggestedOpeners.isEmpty {
-                        suggestedOpenersCard
                     }
                     relationshipCard
                     skillsCard
@@ -437,53 +432,6 @@ public struct ConversationDebriefView: View {
         )
     }
 
-    private var suggestedOpenersCard: some View {
-        VStack(alignment: .leading, spacing: 11) {
-            sectionHeader(title: "ABRIDORES SUGERIDOS", icon: "lightbulb.fill")
-
-            Text("Alternativas cortas, situacionales y con humor para arrancar con \(avatarProfile.name) la próxima vez. La idea es provocar risa desde algo evidente de la persona o del momento, sin sonar hiriente.")
-                .font(.system(size: 11, weight: .medium, design: .rounded))
-                .foregroundColor(StudioUI.mutedWhite)
-                .fixedSize(horizontal: false, vertical: true)
-
-            ForEach(Array(suggestedOpeners.enumerated()), id: \.offset) { index, line in
-                HStack(alignment: .top, spacing: 9) {
-                    Text("\(index + 1)")
-                        .font(.system(size: 10, weight: .black, design: .monospaced))
-                        .foregroundColor(.black)
-                        .frame(width: 22, height: 22)
-                        .background(Circle().fill(StudioUI.amberGold))
-                    Text("«\(line)»")
-                        .font(.system(size: 13, weight: .semibold, design: .rounded))
-                        .foregroundColor(StudioUI.primaryWhite)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
-                    Button(action: { copySuggestedOpener(line) }) {
-                        Image(systemName: "doc.on.doc.fill")
-                            .font(.system(size: 11, weight: .bold))
-                            .foregroundColor(StudioUI.amberGold)
-                            .padding(6)
-                            .background(Circle().fill(StudioUI.amberGold.opacity(0.12)))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Copiar abridor sugerido")
-                }
-                .padding(10)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(StudioUI.amberGold.opacity(0.07)))
-                .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(StudioUI.amberGold.opacity(0.22), lineWidth: 1))
-            }
-        }
-        .padding(18)
-        .background(cardBackground)
-    }
-
-    private func copySuggestedOpener(_ line: String) {
-        #if canImport(UIKit)
-        UIPasteboard.general.string = line
-        #endif
-    }
-
     private var relationshipCard: some View {
         let didAdvance = debrief.storyOutcome?.advanced == true
         return Group {
@@ -498,23 +446,25 @@ public struct ConversationDebriefView: View {
                             Text(relationship.stage.shortTitle)
                                 .font(.system(size: 10, weight: .black, design: .monospaced))
                         }
-                        .foregroundColor(StudioUI.accentCyan)
+                        .foregroundColor(StudioUI.brandBlueLight)
                         .padding(.horizontal, 9)
                         .padding(.vertical, 5)
-                        .background(Capsule().fill(StudioUI.accentCyan.opacity(0.10)))
-                        .overlay(Capsule().stroke(StudioUI.accentCyan.opacity(0.28), lineWidth: 1))
+                        .background(Capsule().fill(StudioUI.brandBlueLight.opacity(0.10)))
+                        .overlay(Capsule().stroke(StudioUI.brandBlueLight.opacity(0.28), lineWidth: 1))
                     }
 
                     relationshipMeter(
                         title: "Chispa / marco",
                         value: relationship.spark,
-                        tint: StudioUI.arrianeRose,
+                        tint: StudioUI.amberGold,
+                        endTint: Color(red: 1.0, green: 0.50, blue: 0.24),
                         hint: "Calma, humor, juego lateral y preguntas que devuelven el foco."
                     )
                     relationshipMeter(
                         title: "Conexión / comodidad",
                         value: relationship.connection,
-                        tint: StudioUI.accentCyan,
+                        tint: StudioUI.brandBlueLight,
+                        endTint: StudioUI.brandBlue,
                         hint: "Temas reales, anécdotas propias, escucha y callbacks."
                     )
 
@@ -560,7 +510,7 @@ public struct ConversationDebriefView: View {
         }
     }
 
-    private func relationshipMeter(title: String, value: Int, tint: Color, hint: String) -> some View {
+    private func relationshipMeter(title: String, value: Int, tint: Color, endTint: Color, hint: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text(title)
@@ -575,8 +525,15 @@ public struct ConversationDebriefView: View {
                 ZStack(alignment: .leading) {
                     Capsule().fill(Color.white.opacity(0.08))
                     Capsule()
-                        .fill(LinearGradient(colors: [tint.opacity(0.55), tint], startPoint: .leading, endPoint: .trailing))
+                        .fill(
+                            LinearGradient(
+                                colors: [tint.opacity(0.78), tint, endTint],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                        )
                         .frame(width: max(6, geometry.size.width * CGFloat(value) / 100.0))
+                        .shadow(color: tint.opacity(0.28), radius: 4, x: 0, y: 1)
                 }
             }
             .frame(height: 8)
@@ -785,7 +742,7 @@ public struct ConversationDebriefView: View {
 
     private func skillColor(_ skill: ConversationSkillScore) -> Color {
         if skill.score >= 4.0 { return StudioUI.successGreen }
-        if skill.score >= 2.8 { return StudioUI.accentCyan }
+        if skill.score >= 2.8 { return StudioUI.brandBlueLight }
         if skill.score >= 1.8 { return StudioUI.amberGold }
         return StudioUI.arrianeSoftRed
     }
@@ -1358,25 +1315,85 @@ public struct ConversationDebriefView: View {
 
     // MARK: Contacto guardado y encuentro efímero
 
-    private func savedContactBanner(_ contact: ContactRecord) -> some View {
-        HStack(spacing: 12) {
-            ZStack {
-                Circle()
-                    .fill(StudioUI.successGreen.opacity(0.16))
-                    .frame(width: 44, height: 44)
-                Image(systemName: "person.crop.circle.badge.checkmark")
-                    .font(.system(size: 19, weight: .bold))
-                    .foregroundColor(StudioUI.successGreen)
-            }
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Contacto guardado")
+    @ViewBuilder
+    private var encounterStatusBanner: some View {
+        if let contact = savedContact {
+            encounterStatusCard(
+                avatar: contact.avatar,
+                title: "Contacto guardado",
+                statusIcon: "checkmark.seal.fill",
+                statusText: "Instagram conseguido",
+                detail: "\(contact.avatar.name) ya está en Contactos · \(contact.instagramHandle)",
+                footnote: "Podrás escribirle o llamarle cuando quieras.",
+                tint: StudioUI.successGreen,
+                accessibility: "Contacto guardado: \(contact.avatar.name), \(contact.instagramHandle)"
+            )
+        } else if isEphemeralEncounter {
+            let didAdvance = debrief.storyOutcome?.advanced == true
+            encounterStatusCard(
+                avatar: avatarProfile,
+                title: "Encuentro no guardado",
+                statusIcon: didAdvance ? "exclamationmark.triangle.fill" : "hourglass",
+                statusText: didAdvance ? "No se guardó el contacto" : "No conseguiste su Instagram",
+                detail: "\(avatarProfile.name) no se guardó como contacto.",
+                footnote: didAdvance
+                    ? "Se cumplió el objetivo, pero el contacto no quedó en Contactos. Esta sesión sigue en el historial."
+                    : "Al salir del lugar no podrás volver a llamarle. Esta sesión queda en el historial.",
+                tint: StudioUI.amberGold,
+                accessibility: "Encuentro no guardado: \(didAdvance ? "no se guardó el contacto" : "no conseguiste su Instagram")"
+            )
+        }
+    }
+
+    private func encounterStatusCard(
+        avatar: AvatarProfile,
+        title: String,
+        statusIcon: String,
+        statusText: String,
+        detail: String,
+        footnote: String,
+        tint: Color,
+        accessibility: String
+    ) -> some View {
+        HStack(alignment: .center, spacing: 12) {
+            ArrianeAvatarView(
+                state: .idle,
+                audioLevel: 0,
+                inputLevel: 0,
+                size: 54,
+                palette: avatar.palette,
+                accessory: avatar.accessory,
+                accessibilityName: avatar.name
+            )
+            .frame(width: 60, height: 60)
+            .background(Circle().fill(tint.opacity(0.12)))
+            .overlay(Circle().stroke(tint.opacity(0.38), lineWidth: 1))
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
                     .font(.system(size: 15, weight: .black, design: .rounded))
                     .foregroundColor(StudioUI.primaryWhite)
-                Text("\(contact.avatar.name) ya está en Contactos · \(contact.instagramHandle)")
-                    .font(.system(size: 12, weight: .bold, design: .rounded))
-                    .foregroundColor(StudioUI.successGreen)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                HStack(spacing: 5) {
+                    Image(systemName: statusIcon)
+                        .font(.system(size: 9.5, weight: .bold))
+                    Text(statusText.uppercased())
+                        .font(.system(size: 9.5, weight: .black, design: .monospaced))
+                        .tracking(0.6)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.76)
+                }
+                .foregroundColor(tint)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(Capsule().fill(tint.opacity(0.13)))
+                .overlay(Capsule().stroke(tint.opacity(0.34), lineWidth: 0.8))
+                Text(detail)
+                    .font(.system(size: 12.5, weight: .bold, design: .rounded))
+                    .foregroundColor(StudioUI.primaryWhite)
                     .fixedSize(horizontal: false, vertical: true)
-                Text("Podrás escribirle o llamarle cuando quieras.")
+                Text(footnote)
                     .font(.system(size: 11, weight: .medium, design: .rounded))
                     .foregroundColor(StudioUI.secondaryWhite)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1385,33 +1402,10 @@ public struct ConversationDebriefView: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(StudioUI.successGreen.opacity(0.08)))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(StudioUI.successGreen.opacity(0.45), lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(tint.opacity(0.08)))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(tint.opacity(0.45), lineWidth: 1))
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Contacto guardado: \(contact.avatar.name), \(contact.instagramHandle)")
-    }
-
-    private var ephemeralEncounterNotice: some View {
-        HStack(alignment: .top, spacing: 9) {
-            Image(systemName: "hourglass")
-                .font(.system(size: 13, weight: .bold))
-                .foregroundColor(StudioUI.amberGold)
-                .padding(.top, 1)
-            VStack(alignment: .leading, spacing: 3) {
-                Text("Encuentro efímero")
-                    .font(.system(size: 13, weight: .black, design: .rounded))
-                    .foregroundColor(StudioUI.primaryWhite)
-                Text("\(avatarProfile.name) no se guardó como contacto porque no conseguiste su Instagram. Al salir del lugar no podrás volver a llamarle; esta sesión queda en el historial.")
-                    .font(.system(size: 11, weight: .medium, design: .rounded))
-                    .foregroundColor(StudioUI.secondaryWhite)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(13)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(StudioUI.amberGold.opacity(0.08)))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(StudioUI.amberGold.opacity(0.35), lineWidth: 1))
+        .accessibilityLabel(accessibility)
     }
 
     // MARK: Acciones
@@ -1425,9 +1419,7 @@ public struct ConversationDebriefView: View {
 
     private var footerActions: some View {
         VStack(spacing: 10) {
-            if isEphemeralEncounter {
-                ephemeralEncounterNotice
-            } else {
+            if !isEphemeralEncounter {
                 Button(action: { viewModel.restartSession() }) {
                     HStack(spacing: 8) {
                         Image(systemName: debrief.storyOutcome?.isStoryCompleted == true ? "bubble.left.and.bubble.right.fill" : "arrow.right.circle.fill")
