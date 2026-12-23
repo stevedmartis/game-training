@@ -987,14 +987,18 @@ public struct LateralAmbiguoMainView: View {
                                         
                                         Text("\(item.score) pts")
                                             .font(.system(size: 10, weight: .black))
-                                            .foregroundColor(badgeColor(for: item.score))
+                                            .foregroundColor(badgeTextColor(for: item.score))
                                             .frame(width: 44, height: 22)
-                                            .background(StudioUI.controlBlackContainer)
+                                            .background(badgeFillStyle(for: item.score))
                                             .clipShape(RoundedRectangle(cornerRadius: 6))
                                             .overlay(
                                                 RoundedRectangle(cornerRadius: 6)
-                                                    .stroke(badgeColor(for: item.score).opacity(0.4), lineWidth: 0.8)
+                                                    .stroke(
+                                                        item.score == 5 ? Color.white.opacity(0.55) : badgeColor(for: item.score).opacity(item.score == 4 ? 0.7 : 0.4),
+                                                        lineWidth: item.score >= 4 ? 1.0 : 0.8
+                                                    )
                                             )
+                                            .shadow(color: item.score == 5 ? StudioUI.amberGold.opacity(0.45) : .clear, radius: 4, x: 0, y: 1)
                                         
                                         Image(systemName: "chevron.right")
                                             .font(.system(size: 9, weight: .bold))
@@ -1384,19 +1388,23 @@ public struct LateralAmbiguoMainView: View {
                             VStack(alignment: .trailing, spacing: 2) {
                                 Text("+\(item.score) PTS")
                                     .font(.system(size: 15, weight: .black, design: .monospaced))
-                                    .foregroundColor(badgeColor(for: item.score))
+                                    .foregroundColor(badgeTextColor(for: item.score))
                                 Text(item.category)
                                     .font(.system(size: 9, weight: .bold))
-                                    .foregroundColor(StudioUI.mutedWhite)
+                                    .foregroundColor(item.score == 5 ? Color.black.opacity(0.75) : StudioUI.mutedWhite)
                             }
                             .padding(.horizontal, 10)
                             .padding(.vertical, 6)
-                            .background(StudioUI.controlBlackContainer)
+                            .background(badgeFillStyle(for: item.score))
                             .clipShape(RoundedRectangle(cornerRadius: 8))
                             .overlay(
                                 RoundedRectangle(cornerRadius: 8)
-                                    .stroke(badgeColor(for: item.score).opacity(0.5), lineWidth: 1)
+                                    .stroke(
+                                        item.score == 5 ? Color.white.opacity(0.55) : badgeColor(for: item.score).opacity(item.score == 4 ? 0.7 : 0.4),
+                                        lineWidth: item.score >= 4 ? 1.0 : 0.8
+                                    )
                             )
+                            .shadow(color: item.score == 5 ? StudioUI.amberGold.opacity(0.45) : .clear, radius: 6, x: 0, y: 2)
                         }
                         
                         Divider()
@@ -2190,11 +2198,33 @@ public struct LateralAmbiguoMainView: View {
     private func badgeColor(for score: Int) -> Color {
         switch score {
         case 5: return StudioUI.amberGold
-        case 4: return StudioUI.accentCyan
-        case 3: return Color.green
-        case 2: return Color.blue
+        case 4: return StudioUI.successGreen
+        case 3: return StudioUI.brandBlueLight
+        case 2: return StudioUI.secondaryWhite
         default: return StudioUI.mutedWhite
         }
+    }
+    
+    /// Texto del chip de puntuación: el 5 va en negro sobre dorado para destacar al máximo.
+    private func badgeTextColor(for score: Int) -> Color {
+        score == 5 ? .black : badgeColor(for: score)
+    }
+    
+    /// Fondo del chip de puntuación: 5 con gradiente dorado llamativo, 4 con tinte verde y el resto neutro.
+    private func badgeFillStyle(for score: Int) -> AnyShapeStyle {
+        if score == 5 {
+            return AnyShapeStyle(LinearGradient(
+                colors: [
+                    StudioUI.amberGold,
+                    Color(red: 1.0, green: 0.58, blue: 0.16)
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            ))
+        } else if score == 4 {
+            return AnyShapeStyle(StudioUI.successGreen.opacity(0.20))
+        }
+        return AnyShapeStyle(StudioUI.controlBlackContainer)
     }
     
     // MARK: - Sheet de Requerimiento de Maestría (Subir Nota < 4.0)
