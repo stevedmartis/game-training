@@ -123,7 +123,12 @@ public enum LocationAvatarGenerator {
                 ? 0
                 : Int.random(in: 0..<archetype.greetingLines.count, using: &rng)
             let greetings = rotate(archetype.greetingLines, by: greetingRotation)
-            let openers = rotate(archetype.openers, by: greetingRotation)
+            // Los abridores rotan con su propio desfase para que dos visitas con el
+            // mismo arquetipo no empiecen siempre por la misma frase.
+            let openerRotation = archetype.openers.isEmpty
+                ? 0
+                : Int.random(in: 0..<archetype.openers.count, using: &rng)
+            let openers = rotate(archetype.openers, by: openerRotation)
 
             let situation = [subScene.situation, archetype.situationTail]
                 .filter { !$0.isEmpty }

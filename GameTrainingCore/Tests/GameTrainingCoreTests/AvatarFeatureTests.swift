@@ -917,6 +917,58 @@ final class AvatarCallSceneTests: XCTestCase {
         XCTAssertTrue(whatsapp.bait?.contains(avatar.greetingLines[0]) ?? false)
     }
 
+    func testSituationalOpenersAnchorToAppearanceAndVaryByAvatar() throws {
+        let cast = LocationAvatarGenerator.generateCast(for: LocationCatalog.cafeteria, visitID: UUID())
+        for member in cast.members {
+            let situational = LocalConversationDebriefer.situationalOpeners(for: member)
+            XCTAssertGreaterThanOrEqual(situational.count, 3, member.name)
+            XCTAssertTrue(
+                situational.contains { $0.contains(member.outfit) || $0.contains(member.activity) },
+                "Los abridores situacionales deben apoyarse en ropa o actividad: \(situational)"
+            )
+            XCTAssertFalse(situational.contains { $0.contains("Te vi") })
+            for line in situational {
+                XCTAssertLessThanOrEqual(ConversationHeuristics.wordCount(line), 20, line)
+                XCTAssertFalse(ConversationHeuristics.containsSpainLexicon(line), line)
+            }
+
+            let contextual = LocalConversationDebriefer.contextualOpeners(for: member)
+            XCTAssertEqual(
+                Set(contextual.map { ConversationHeuristics.fold($0) }).count,
+                contextual.count,
+                "No debe haber abridores duplicados en \(member.name)"
+            )
+        }
+
+        // Dos perfiles idénticos con distinto id no reciben siempre el mismo trío.
+        let base = try XCTUnwrap(cast.members.first)
+        let variants: [[String]] = (0..<8).map { index in
+            let variant = AvatarProfile(
+                id: "variant-\(index)-\(base.id)",
+                name: base.name,
+                age: base.age,
+                occupation: base.occupation,
+                personality: base.personality,
+                contextTitle: base.contextTitle,
+                location: base.location,
+                activity: base.activity,
+                outfit: base.outfit,
+                situation: base.situation,
+                greetingLines: base.greetingLines,
+                sampleOpeners: base.sampleOpeners,
+                palette: base.palette,
+                accessory: base.accessory
+            )
+            return LocalConversationDebriefer.suggestedOpeners(for: variant)
+        }
+        XCTAssertTrue(variants.allSatisfy { $0.count == 3 })
+        XCTAssertGreaterThanOrEqual(
+            Set(variants.map { $0.joined(separator: "|") }).count,
+            2,
+            "La selección de abridores debe variar según el avatar"
+        )
+    }
+
     func testCoachingOpenersOfferTwoToThreeShortLinesForEveryAvatar() {
         var avatars = AvatarCatalog.builtInAvatars
         avatars.append(AvatarCatalog.randomProfile())

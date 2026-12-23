@@ -1387,27 +1387,88 @@ public enum LocalConversationDebriefer {
         )
     }
 
+    /// Abridores generados en local a partir de la apariencia (ropa y accesorio),
+    /// la actividad y el contexto reales del avatar. Se suman a los curados del
+    /// arquetipo para que cada persona y cada visita tengan combinaciones propias
+    /// sin depender de la red. Las plantillas evitan ataques repetitivos del tipo
+    /// «Te vi … ¿X o Y?» y usan construcciones gramaticales válidas con cualquier
+    /// prenda o gerundio de actividad.
+    public static func situationalOpeners(for avatar: AvatarProfile) -> [String] {
+        var lines: [String] = []
+        if let accessoryLine = accessoryOpener(for: avatar.accessory) {
+            lines.append(accessoryLine)
+        }
+        let outfit = avatar.outfit.trimmingCharacters(in: .whitespacesAndNewlines)
+        let activity = avatar.activity.trimmingCharacters(in: .whitespacesAndNewlines)
+        let context = avatar.contextTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !outfit.isEmpty {
+            lines.append("Con \(outfit) se te nota que hoy viniste con plan. ¿Cuál es?")
+            lines.append("Con \(outfit) no pasas desapercibida. ¿Es a propósito?")
+        }
+        if !activity.isEmpty {
+            lines.append("Estabas \(activity). ¿Eso es pasatiempo o vocación?")
+            lines.append("Estabas \(activity) y aun así te fijaste en mí. ¿Suerte mía?")
+            lines.append("Te pillé \(activity). ¿Siempre tan concentrada o me estás ignorando?")
+        }
+        if !context.isEmpty {
+            lines.append("«\(context)» promete. ¿Qué es lo mejor de estar aquí?")
+            lines.append("Estar en «\(context)» da para charla. ¿Empiezo yo o prefieres tú?")
+        }
+        return lines
+    }
+
+    private static func accessoryOpener(for accessory: AvatarAccessory) -> String? {
+        switch accessory {
+        case .glasses: return "Esas gafas te dan cara de detectar mentiras. ¿Estoy aprobado?"
+        case .headphones: return "Auriculares al cuello y ojos de estar escuchando algo mejor. ¿Qué sonaba?"
+        case .scarf: return "Esa bufanda tiene pinta de guardar secretos. ¿Me cuentas uno?"
+        case .beanie: return "Con ese gorro pareces lista para una misión. ¿Cuál es?"
+        case .cap: return "Esa gorra te da aire de estar al mando. ¿Dónde es la reunión?"
+        case .earrings: return "Esos pendientes brillan más que mi excusa para acercarme. ¿Te los regalaron?"
+        case .beret: return "Esa boina pide una opinión firme. ¿Qué opinas de este sitio?"
+        case .none: return nil
+        }
+    }
+
     /// Catálogo de abridores contextuales del avatar: primero sus ejemplos curados
-    /// (los que ya apuntan a su lugar/arquetipo) y después un comodín situacional
-    /// que usa su actividad, ropa y escena.
+    /// (los que ya apuntan a su lugar/arquetipo), después los situacionales
+    /// generados con su ropa, accesorio, actividad y contexto, y un último respaldo
+    /// anclado a la escena. Se eliminan duplicados.
     public static func contextualOpeners(for avatar: AvatarProfile) -> [String] {
-        let contextualFallback = [
-            "No vengo a vender nada, tranquilo. Esa cara de misterio pide una explicación.",
-            "Te vi \(avatar.activity) y me dio curiosidad: ¿siempre trabajas con esa cara de saber algo?",
-            "Ese outfit no es casualidad. ¿Lo elegiste para impresionar o para que nadie te hable?",
-            "¿Por qué me mientes? Pensaba que estabas de paso y resulta que dominas \(avatar.contextTitle.lowercased())."
-        ]
-        return avatar.sampleOpeners + contextualFallback
+        var contextualFallback: [String] = []
+        let activity = avatar.activity.trimmingCharacters(in: .whitespacesAndNewlines)
+        let outfit = avatar.outfit.trimmingCharacters(in: .whitespacesAndNewlines)
+        let context = avatar.contextTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !activity.isEmpty {
+            contextualFallback.append("Eso de estar \(activity) tiene mérito. ¿Cómo llegaste ahí?")
+        }
+        if !outfit.isEmpty {
+            let capitalized = outfit.prefix(1).uppercased() + outfit.dropFirst()
+            contextualFallback.append("\(capitalized) y esa actitud. ¿Qué me estoy perdiendo?")
+        }
+        if !context.isEmpty {
+            contextualFallback.append("Nunca había pensado en «\(context)» como buen lugar para charlar. ¿Me convences?")
+        }
+        var seen = Set<String>()
+        var result: [String] = []
+        for line in avatar.sampleOpeners + situationalOpeners(for: avatar) + contextualFallback {
+            let clean = line.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !clean.isEmpty else { continue }
+            let key = ConversationHeuristics.fold(clean)
+            guard seen.insert(key).inserted else { continue }
+            result.append(clean)
+        }
+        return result
     }
 
     /// Seguimientos contextuales (segundo mensaje) para este avatar: suposiciones y
     /// pullitas juguetonas ancladas a su actividad, ropa o escena.
     public static func contextualFollowUps(for avatar: AvatarProfile) -> [String] {
         [
-            "Seguro que no es la primera vez que te dicen que \(avatar.activity) se te da bien. ¿Me equivoco?",
-            "Entre \(avatar.contextTitle.lowercased()) y tú, no sé qué me distrae más. A ver si me sacas del lío.",
-            "¿Siempre que \(avatar.activity) te pones esa cara de concentración o es que te estoy poniendo nerviosa?",
-            "Eso de \(avatar.outfit) tiene que tener una historia. ¿Me la cuentas o me la invento yo?"
+            "Estabas \(avatar.activity) y aun así me respondiste. ¿Superpoderes o buena educación?",
+            "Entre «\(avatar.contextTitle)» y tú, no sé qué me distrae más. ¿Me sacas del lío?",
+            "Con \(avatar.outfit) se te nota seguridad. ¿Siempre entras así a los sitios?",
+            "Si estabas \(avatar.activity), ¿qué te hizo levantar la vista justo ahora?"
         ]
     }
 
@@ -1435,28 +1496,60 @@ public enum LocalConversationDebriefer {
         return candidates[abs(seed) % candidates.count]
     }
 
-    /// Abridores cortos y situacionales para el avatar. Se apoyan en sus ejemplos
-    /// curados y descartan el que el usuario ya usó en esta sesión.
-    public static func suggestedOpeners(
-        for avatar: AvatarProfile,
-        messages: [ConversationMessage] = []
-    ) -> [String] {
-        let used = Set(
-            messages
-                .filter { $0.speaker == .user }
-                .map { ConversationHeuristics.fold($0.text.trimmingCharacters(in: .whitespacesAndNewlines)) }
-        )
-        var result: [String] = []
+    /// Candidatos válidos (cortos, sin léxico de España y sin duplicados) rotados
+    /// de forma determinista con el id del avatar y el número de líneas ya usadas.
+    /// Así dos visitas o dos personas del mismo arquetipo no reciben el mismo trío.
+    private static func rankedValidOpeners(for avatar: AvatarProfile, salt: Int) -> [String] {
+        var seen = Set<String>()
+        var valid: [String] = []
         for line in contextualOpeners(for: avatar) {
             let clean = line.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !clean.isEmpty,
                   ConversationHeuristics.wordCount(clean) <= 20,
                   !ConversationHeuristics.containsSpainLexicon(clean) else { continue }
-            let folded = ConversationHeuristics.fold(clean)
-            guard !used.contains(folded),
-                  !result.contains(where: { ConversationHeuristics.fold($0) == folded }) else { continue }
-            result.append(clean)
-            if result.count == 3 { break }
+            let key = ConversationHeuristics.fold(clean)
+            guard seen.insert(key).inserted else { continue }
+            valid.append(clean)
+        }
+        guard valid.count > 1 else { return valid }
+        let base = avatar.id.unicodeScalars.reduce(0) { (($0 &* 31) &+ Int($1.value)) & 0x7fff_ffff }
+        let shift = (base + max(0, salt) * 3) % valid.count
+        return Array(valid[shift...] + valid[..<shift])
+    }
+
+    private static func usedOpenerKeys(in messages: [ConversationMessage]) -> Set<String> {
+        Set(
+            messages
+                .filter { $0.speaker == .user }
+                .map { ConversationHeuristics.fold($0.text.trimmingCharacters(in: .whitespacesAndNewlines)) }
+        )
+    }
+
+    /// Abridores cortos y situacionales para el avatar. Mezclan ejemplos curados,
+    /// líneas generadas con su apariencia/actividad/contexto y respaldos anclados;
+    /// se rotan por avatar y descartan lo que el usuario ya usó en esta sesión.
+    public static func suggestedOpeners(
+        for avatar: AvatarProfile,
+        messages: [ConversationMessage] = []
+    ) -> [String] {
+        selectOpeners(for: avatar, messages: messages, limit: 3)
+    }
+
+    private static func selectOpeners(
+        for avatar: AvatarProfile,
+        messages: [ConversationMessage],
+        limit: Int
+    ) -> [String] {
+        guard limit > 0 else { return [] }
+        let used = usedOpenerKeys(in: messages)
+        let ranked = rankedValidOpeners(for: avatar, salt: used.count)
+        var result: [String] = []
+        for line in ranked {
+            let key = ConversationHeuristics.fold(line)
+            guard !used.contains(key),
+                  !result.contains(where: { ConversationHeuristics.fold($0) == key }) else { continue }
+            result.append(line)
+            if result.count == limit { break }
         }
         return result
     }
@@ -1493,23 +1586,14 @@ public enum LocalConversationDebriefer {
         return Array(result.prefix(3))
     }
 
-    /// Abridores para la guía de la llamada: intenta evitar los que el usuario ya
-    /// usó y, si faltan, completa con las alternativas curadas del avatar.
+    /// Abridores para la guía de la llamada: evita los que el usuario ya usó y
+    /// completa hasta `limit` con las alternativas válidas del avatar.
     public static func coachingOpeners(
         for avatar: AvatarProfile,
         messages: [ConversationMessage] = [],
         limit: Int = 3
     ) -> [String] {
-        var result = suggestedOpeners(for: avatar, messages: messages)
-        if result.count < limit {
-            for line in suggestedOpeners(for: avatar, messages: []) {
-                let folded = ConversationHeuristics.fold(line)
-                guard !result.contains(where: { ConversationHeuristics.fold($0) == folded }) else { continue }
-                result.append(line)
-                if result.count == limit { break }
-            }
-        }
-        return Array(result.prefix(limit))
+        selectOpeners(for: avatar, messages: messages, limit: limit)
     }
 
     // MARK: Evaluación de apertura (primer y segundo abridor)

@@ -31,7 +31,7 @@ public struct DiagnosticsLogView: View {
                             Text("Todavía no hay registros")
                                 .font(.system(size: 16, weight: .bold, design: .rounded))
                                 .foregroundColor(StudioUI.primaryWhite)
-                            Text("Inicia una llamada con un avatar y vuelve aquí para ver el detalle de conexión, audio y transcripciones.")
+                            Text("Inicia una conversación con un avatar y vuelve aquí para ver el detalle de conexión, audio y transcripciones.")
                                 .font(.system(size: 12, weight: .medium, design: .rounded))
                                 .foregroundColor(StudioUI.secondaryWhite)
                                 .multilineTextAlignment(.center)

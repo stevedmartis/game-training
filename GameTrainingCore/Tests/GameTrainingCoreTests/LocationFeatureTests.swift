@@ -90,6 +90,45 @@ final class LocationCatalogTests: XCTestCase {
         }
     }
 
+    func testArchetypeOpenersAreVariedSituationalAndAvoidRoboticFormulas() {
+        var allOpeners: [String] = []
+        var binaryAlternatives = 0
+        for location in LocationCatalog.all {
+            for archetype in location.archetypes {
+                XCTAssertGreaterThanOrEqual(archetype.openers.count, 5, archetype.id)
+                XCTAssertEqual(
+                    Set(archetype.openers.map { ConversationHeuristics.fold($0) }).count,
+                    archetype.openers.count,
+                    "Abridores repetidos en \(archetype.id)"
+                )
+                let robotic = archetype.openers.filter { line in
+                    let folded = ConversationHeuristics.fold(line)
+                    return folded.hasPrefix("te vi ") || folded.hasPrefix("vi como ") || folded.hasPrefix("vi que ")
+                }
+                XCTAssertLessThanOrEqual(robotic.count, 1, "Fórmula repetitiva en \(archetype.id): \(robotic)")
+                for line in archetype.openers {
+                    XCTAssertLessThanOrEqual(ConversationHeuristics.wordCount(line), 20, "\(archetype.id): \(line)")
+                    XCTAssertFalse(ConversationHeuristics.containsSpainLexicon(line), "\(archetype.id): \(line)")
+                    let tokens = ConversationHeuristics.fold(line).split { !$0.isLetter }.map(String.init)
+                    if tokens.contains("o") && line.contains("?") {
+                        binaryAlternatives += 1
+                    }
+                }
+                allOpeners += archetype.openers
+            }
+        }
+        XCTAssertLessThanOrEqual(
+            binaryAlternatives,
+            30,
+            "Demasiados abridores con la fórmula «¿X o Y?» (\(binaryAlternatives) de \(allOpeners.count))"
+        )
+        XCTAssertEqual(
+            Set(allOpeners.map { ConversationHeuristics.fold($0) }).count,
+            allOpeners.count,
+            "Hay abridores curados duplicados entre arquetipos"
+        )
+    }
+
     func testLocationLookupByID() {
         for location in LocationCatalog.all {
             XCTAssertEqual(LocationCatalog.location(id: location.id), location)
@@ -203,6 +242,24 @@ final class LocationAvatarGeneratorTests: XCTestCase {
                 )
             }
         }
+    }
+
+    func testSampleOpenersRotateWithTheirOwnOffsetAndStayVaried() {
+        let location = LocationCatalog.bar
+        var orderings = Set<[String]>()
+        for seed in 0..<24 {
+            let cast = LocationAvatarGenerator.generateCast(
+                for: location,
+                visitID: visitID(seed),
+                now: Date(timeIntervalSince1970: 1_700_000_000)
+            )
+            for member in cast.members {
+                XCTAssertEqual(member.sampleOpeners.count, 5)
+                XCTAssertEqual(Set(member.sampleOpeners).count, 5)
+                orderings.insert(member.sampleOpeners)
+            }
+        }
+        XCTAssertGreaterThanOrEqual(orderings.count, 2, "Los abridores deben rotar entre visitas")
     }
 
     func testSeededGeneratorIsReproducible() {
@@ -760,6 +817,66 @@ final class LocationConversationFlowTests: XCTestCase {
         XCTAssertEqual(avatarStore.selectedAvatarID, AvatarCatalog.arrianeID)
         XCTAssertNil(viewModel.contact(for: saved.avatarID))
         XCTAssertNil(viewModel.avatarProfile(id: saved.avatarID))
+    }
+
+    func testApproachShowsSuperficialInfoThenOpensConversation() async throws {
+        let (viewModel, _, store, _, _) = try makeViewModel()
+        viewModel.enterLocation(LocationCatalog.biblioteca)
+        let member = try XCTUnwrap(viewModel.currentCast?.members.first)
+
+        let duration = ConversationViewModel.approachDuration(for: member.id)
+        XCTAssertTrue((3...6).contains(duration), "El contador debe durar entre 3 y 6 s")
+        XCTAssertEqual(
+            ConversationViewModel.approachDuration(for: member.id),
+            duration,
+            "La duración debe ser estable para el mismo avatar"
+        )
+
+        viewModel.approachEncounter(avatarID: member.id, inputMode: .texto)
+        XCTAssertEqual(viewModel.phase, .approaching)
+        XCTAssertEqual(viewModel.selectedAvatarID, member.id)
+        XCTAssertEqual(viewModel.approachTotalSeconds, duration)
+        XCTAssertEqual(viewModel.approachRemainingSeconds, duration)
+        XCTAssertEqual(viewModel.selectedAvatar.outfit, member.outfit)
+        XCTAssertEqual(viewModel.selectedAvatar.activity, member.activity)
+        XCTAssertEqual(viewModel.selectedAvatar.contextTitle, member.contextTitle)
+
+        // Cancelar vuelve a idle sin iniciar sesión, sin debrief y conservando el cast.
+        viewModel.cancelApproach()
+        XCTAssertEqual(viewModel.phase, .idle)
+        XCTAssertEqual(viewModel.currentLocation?.id, LocationCatalog.bibliotecaID)
+        XCTAssertNotNil(viewModel.currentCast)
+        XCTAssertEqual(viewModel.selectedAvatarID, member.id)
+        XCTAssertNil(viewModel.debriefPresentation)
+        XCTAssertTrue(viewModel.messages.isEmpty)
+        XCTAssertTrue(store.loadSessions(avatarID: member.id).isEmpty)
+
+        // Con una duración corta, al agotarse el contador entra solo en la conversación.
+        viewModel.approachEncounter(avatarID: member.id, inputMode: .texto, durationSeconds: 1)
+        XCTAssertEqual(viewModel.phase, .approaching)
+        try await waitUntil(timeout: 4) { viewModel.phase == .active }
+        XCTAssertEqual(viewModel.selectedAvatarID, member.id)
+        XCTAssertEqual(viewModel.inputMode, .texto)
+        XCTAssertEqual(viewModel.approachRemainingSeconds, 0)
+        viewModel.finishSession()
+        XCTAssertEqual(viewModel.phase, .idle)
+    }
+
+    func testCompleteApproachSkipsCounterAndStartsNormalChat() throws {
+        let (viewModel, _, _, _, contactStore) = try makeViewModel()
+        viewModel.enterLocation(LocationCatalog.gimnasio)
+        let member = try XCTUnwrap(viewModel.currentCast?.members.first)
+
+        viewModel.approachEncounter(avatarID: member.id, inputMode: .voz)
+        XCTAssertEqual(viewModel.phase, .approaching)
+        // Se puede cambiar a texto antes de que termine el contador.
+        viewModel.completeApproach(inputMode: .texto)
+        XCTAssertEqual(viewModel.phase, .active)
+        XCTAssertEqual(viewModel.inputMode, .texto)
+        XCTAssertEqual(viewModel.selectedAvatarID, member.id)
+        viewModel.finishSession()
+        XCTAssertEqual(viewModel.phase, .idle)
+        XCTAssertTrue(contactStore.loadContacts().isEmpty)
     }
 
     func testResetEverythingClearsContactsCastAndLocationAndKeepsCustomAvatars() throws {

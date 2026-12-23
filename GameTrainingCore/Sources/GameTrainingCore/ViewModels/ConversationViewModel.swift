@@ -5,6 +5,9 @@ import Combine
 /// Fase de la sesión de conversación con Arriane.
 public enum ConversationPhase: Equatable, Sendable {
     case idle
+    /// Acercamiento a un encuentro de lugar: avatar e información superficial
+    /// con un contador breve antes de abrir la conversación.
+    case approaching
     case connecting
     case active
     case ending
@@ -51,6 +54,14 @@ public final class ConversationViewModel: ObservableObject {
     @Published public private(set) var isGeneratingDebrief: Bool = false
     @Published public private(set) var noticeMessage: String?
     @Published public private(set) var lastEngineSource: String = "Texto · Gemini"
+
+    // MARK: Acercamiento a encuentros de lugar
+    /// Segundos que dura el acercamiento actual (3–6 s por defecto).
+    @Published public private(set) var approachTotalSeconds: Int = 0
+    /// Segundos restantes del contador visible en la vista de acercamiento.
+    @Published public private(set) var approachRemainingSeconds: Int = 0
+    /// Modo de entrada elegido para la conversación que se abrirá tras acercarse.
+    @Published public private(set) var approachInputMode: ConversationInputMode = .voz
 
     // MARK: Historial y debrief
     @Published public private(set) var debriefPresentation: DebriefPresentation?
@@ -152,6 +163,8 @@ public final class ConversationViewModel: ObservableObject {
     private var sessionStartedAt: Date?
     private var timerTask: Task<Void, Never>?
     private var connectTimeoutTask: Task<Void, Never>?
+    private var approachTask: Task<Void, Never>?
+    private var approachToken = UUID()
     private var awaitingArrianeTurn = false
     private var pendingDictationRestartTask: Task<Void, Never>?
     private var resumeDictationWhenPossible = false
@@ -342,6 +355,101 @@ public final class ConversationViewModel: ObservableObject {
             avatarStore.selectedAvatarID = AvatarCatalog.arrianeID
             refreshHistory()
         }
+    }
+
+    /// Minutos/segundos que dura el acercamiento a un encuentro (3–6 s).
+    /// Se deriva del id del avatar para que sea estable dentro de la misma visita
+    /// y varíe entre personas sin necesitar reloj ni azar externo.
+    public static func approachDuration(for avatarID: String) -> Int {
+        let hash = avatarID.unicodeScalars.reduce(0) { (($0 &* 31) &+ Int($1.value)) & 0x7fff_ffff }
+        return 3 + (hash % 4)
+    }
+
+    /// Inicia el acercamiento a un miembro del cast actual: selecciona al avatar,
+    /// muestra la vista de acercamiento con información superficial y un contador
+    /// de 3–6 s, y al terminar abre la conversación normal (voz o texto).
+    /// No evalúa ni guarda nada si se cancela.
+    public func approachEncounter(
+        avatarID: String,
+        inputMode: ConversationInputMode? = nil,
+        durationSeconds: Int? = nil
+    ) {
+        guard phase == .idle || phase == .debrief else { return }
+        guard encounterAvatars.contains(where: { $0.id == avatarID }) else { return }
+        if selectedAvatarID != avatarID {
+            selectAvatar(id: avatarID)
+        }
+        guard selectedAvatarID == avatarID else { return }
+
+        // Deja limpio cualquier resto de sesión o debrief antes de acercarse.
+        debriefPresentation = nil
+        messages = []
+        liveUserDraft = ""
+        liveArrianeDraft = ""
+        isUserDictating = false
+        awaitingArrianeTurn = false
+        isGeneratingDebrief = false
+        isLiveVoiceActive = false
+        isMuted = false
+        isArrianeSpeaking = false
+        isArrianeThinking = false
+        inputLevel = 0
+        outputLevel = 0
+        elapsedSeconds = 0
+        noticeMessage = nil
+
+        let chosenMode = inputMode ?? self.inputMode
+        self.inputMode = chosenMode
+        approachInputMode = chosenMode
+        let seconds = max(1, durationSeconds ?? Self.approachDuration(for: avatarID))
+        approachTotalSeconds = seconds
+        approachRemainingSeconds = seconds
+
+        approachTask?.cancel()
+        approachToken = UUID()
+        let token = approachToken
+        phase = .approaching
+        GameLogger.conversation("🚶 Acercándose a \(selectedAvatar.name) en \(selectedAvatar.contextTitle) · \(seconds) s · modo=\(chosenMode == .voz ? "voz" : "texto")")
+
+        approachTask = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                guard !Task.isCancelled, let self else { return }
+                guard self.phase == .approaching, self.approachToken == token else { return }
+                if self.approachRemainingSeconds > 1 {
+                    self.approachRemainingSeconds -= 1
+                } else {
+                    self.completeApproach()
+                    return
+                }
+            }
+        }
+    }
+
+    /// Termina el acercamiento y abre la conversación normal con el modo elegido
+    /// (el que se pasó al acercarse, o el indicado aquí si se elige otro).
+    public func completeApproach(inputMode: ConversationInputMode? = nil) {
+        guard phase == .approaching else { return }
+        approachTask?.cancel()
+        approachTask = nil
+        approachToken = UUID()
+        let mode = inputMode ?? approachInputMode
+        approachRemainingSeconds = 0
+        // `startSession` exige idle/debrief; el acercamiento es transitorio.
+        phase = .idle
+        startSession(inputMode: mode)
+    }
+
+    /// Cancela el acercamiento sin iniciar sesión, sin evaluar y sin guardar nada.
+    /// El cast del lugar sigue disponible para volver a acercarse.
+    public func cancelApproach() {
+        guard phase == .approaching else { return }
+        approachTask?.cancel()
+        approachTask = nil
+        approachToken = UUID()
+        approachRemainingSeconds = 0
+        phase = .idle
+        GameLogger.conversation("↩️ Acercamiento a \(selectedAvatar.name) cancelado.")
     }
 
     /// Inicia una sesión con un miembro del cast actual (encuentro de lugar).
@@ -549,6 +657,10 @@ public final class ConversationViewModel: ObservableObject {
         timerTask = nil
         connectTimeoutTask?.cancel()
         connectTimeoutTask = nil
+        approachTask?.cancel()
+        approachTask = nil
+        approachToken = UUID()
+        approachRemainingSeconds = 0
         engine.disconnect()
         speech.stop()
         cancelPendingDictationRestart()
@@ -1227,6 +1339,12 @@ public final class ConversationViewModel: ObservableObject {
         dictationErrorRetries = 0
         speechDraftRecognizer.cancel()
         stopTimer()
+        approachTask?.cancel()
+        approachTask = nil
+        approachToken = UUID()
+        approachRemainingSeconds = 0
+        approachTotalSeconds = 0
+        approachInputMode = .voz
         sessionToken = UUID()
         sessionStartedAt = nil
 

@@ -122,6 +122,7 @@ public struct AppRootView: View {
         }
         .preferredColorScheme(.dark)
         .animation(.easeInOut(duration: 0.24), value: isOverlayPresented)
+        .animation(.easeInOut(duration: 0.22), value: conversationViewModel.phase)
         .animation(.spring(response: 0.32, dampingFraction: 0.86), value: showDrawer)
         .sheet(isPresented: $showCharactersSheet) {
             CharactersSheetView(viewModel: conversationViewModel)
@@ -146,7 +147,10 @@ public struct AppRootView: View {
 
     @ViewBuilder
     private var sessionOverlay: some View {
-        if conversationViewModel.phase == .debrief,
+        if conversationViewModel.phase == .approaching {
+            EncounterApproachView(viewModel: conversationViewModel)
+                .transition(.opacity)
+        } else if conversationViewModel.phase == .debrief,
            let presentation = conversationViewModel.debriefPresentation {
             ConversationDebriefView(viewModel: conversationViewModel, presentation: presentation)
                 .transition(.opacity)

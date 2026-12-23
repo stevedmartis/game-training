@@ -445,10 +445,10 @@ public struct LiveConversationView: View {
                 accessibilityName: viewModel.selectedAvatar.name
             )
             VStack(spacing: 6) {
-                Text("Llamando a \(viewModel.selectedAvatar.name)")
+                Text("Conectando con \(viewModel.selectedAvatar.name)")
                     .font(.system(size: 20, weight: .black, design: .rounded))
                     .foregroundColor(StudioUI.primaryWhite)
-                Text("Preparando la voz en vivo…")
+                Text("Preparando la conversación…")
                     .font(.system(size: 13, weight: .medium, design: .rounded))
                     .foregroundColor(StudioUI.mutedWhite)
             }
@@ -1293,7 +1293,7 @@ public struct LiveConversationView: View {
     }
 }
 
-// MARK: - Guía de contexto y abridores de la llamada
+// MARK: - Guía de contexto y abridores de la conversación
 
 /// Panel que se abre desde la tarjeta superior del avatar (o desde la barra
 /// compacta del modo texto). Muestra cómo está el avatar en la escena, su

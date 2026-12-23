@@ -76,9 +76,11 @@ public enum LocationCatalog {
                     "Aquí la única regla es calentar antes de hacerse la heroína. ¿Ya calentaste?"
                 ],
                 openers: [
-                    "¿Esa rutina la armaste tú o la copiaste de un video de dos minutos?",
-                    "Te vi corregir a media sala: ¿siempre tan atenta o es porque hoy toca pierna?",
-                    "¿Ayudar en el gimnasio es tu trabajo o tu forma de ganar discusiones?"
+                    "Antes de tocar esa máquina: ¿calentaste aunque sea los tobillos?",
+                    "Corriges la postura de media sala sin despeinarte. Eso impone.",
+                    "Esa libreta de rutinas parece un recetario secreto. ¿Me compartes una?",
+                    "Me revisaste la técnica con cara de inspectora. ¿Aprobé?",
+                    "Llevas cinco minutos ajustando el banco. ¿Le estás tomando cariño?"
                 ]
             ),
             LocationArchetype(
@@ -93,9 +95,11 @@ public enum LocationCatalog {
                     "Llevo una hora gritando ritmos. ¿Tú qué haces por aquí a esta hora?"
                 ],
                 openers: [
-                    "¿Eliges la música de la clase a propósito para que nadie se escape?",
-                    "Te vi salir de la sala con las piernas temblando y una sonrisa. ¿Disfrutas el dolor?",
-                    "¿Monitora de spinning o DJ con bicicleta?"
+                    "Esa playlist debe tener más energía que mi café de la mañana.",
+                    "¿Tu clase se mide en canciones? Porque la última me dejó las piernas temblando.",
+                    "Con los auriculares al cuello y esa sonrisa, ya sé quién manda aquí.",
+                    "Si la bici no avanza, ¿luego nos cobras la deuda con otra canción?",
+                    "Me señalaste la bici con una sonrisa sospechosa. ¿Qué me estás preparando?"
                 ]
             ),
             LocationArchetype(
@@ -110,9 +114,11 @@ public enum LocationCatalog {
                     "Hola. Vengo de ayudar en tres casos de espalda destrozada. La tuya tiene pinta de querer ser el cuarto."
                 ],
                 openers: [
-                    "¿Siempre corriges a desconocidos o es que mi técnica te ofendió?",
-                    "Te vi observar la barra como si fuera un caso de clase. ¿Diagnóstico?",
-                    "¿Estudiante de Fisio o detective de malas posturas?"
+                    "Esa forma de mirar la barra me dolió la espalda por solidaridad.",
+                    "¿Esa banda elástica es para rehabilitar o para atar a quien no caliente?",
+                    "Me estiraste la espalda con la mirada. Creo que necesito una sesión.",
+                    "Estudias Fisio y ya diagnosticas malas posturas ajenas. Peligroso.",
+                    "Si te digo que me duele todo, ¿me cobras consulta o me mandas a estirar?"
                 ]
             ),
             LocationArchetype(
@@ -127,9 +133,11 @@ public enum LocationCatalog {
                     "Si vienes a preguntar por batidos milagro, te aviso que aquí no hay."
                 ],
                 openers: [
-                    "¿Qué le falta a esa etiqueta para convencerte?",
-                    "Te vi leer la bebida dos veces: ¿desconfianza profesional o hambre?",
-                    "¿Nutricionista o inspectora de batidos?"
+                    "Leíste la etiqueta dos veces. ¿Qué le falta para que la apruebes?",
+                    "Esa cara de inspectora de batidos me da miedo.",
+                    "Si el vaso dice «saludable» en letra pequeña, ¿lo perdonas?",
+                    "¿Me das tu bendición para pedir el de chocolate?",
+                    "Me miraste el plato como si fuera un examen. ¿Pasé la materia?"
                 ]
             ),
             LocationArchetype(
@@ -144,9 +152,11 @@ public enum LocationCatalog {
                     "Aquí a esta hora siempre somos los mismos. ¿Tú de qué turno eres?"
                 ],
                 openers: [
-                    "¿Siempre entrenas a esta hora o hoy te tocó madrugar?",
-                    "Te vi revisar tu teléfono entre series: ¿marcas personales o mensajes que no contestas?",
-                    "¿La constancia te sale sola o la entrenas también?"
+                    "Entrenar a las siete y todavía sonreír. Hay algo raro en ti.",
+                    "Revisas el teléfono entre series. ¿Descanso de verdad o de la gente?",
+                    "Ese banco ya está más limpio que mi conciencia. ¿Lo estás consagrando?",
+                    "Anotas todo en el teléfono. ¿También piensas apuntar mi nombre?",
+                    "¿La constancia te sale natural o la entrenas también?"
                 ]
             ),
             LocationArchetype(
@@ -161,9 +171,11 @@ public enum LocationCatalog {
                     "Hola. Si vienes a escalar, te aviso que aquí se celebra cada caída."
                 ],
                 openers: [
-                    "¿Le ves la secuencia o es un bloque para sufrir con estilo?",
-                    "Te vi agarrar la presa como si te ofendiera. ¿Así o con más cariño?",
-                    "¿Escalas por deporte o por resolver acertijos con el cuerpo?"
+                    "Ese cepillo de magnesio te delata. ¿Vienes a escalar o a hacer mudanza de presas?",
+                    "Agarras la presa como si te debiera plata. ¿Así o con más cariño?",
+                    "Miraste ese bloque como si fuera un acertijo con cuerpo. ¿Le ves la secuencia?",
+                    "Bajas con las manos llenas de tiza y una sonrisa de victoria. ¿Ganaste?",
+                    "Si me enseñas a caer bonito, te invito el próximo intento."
                 ]
             )
         ],
@@ -234,9 +246,11 @@ public enum LocationCatalog {
                     "Hoy el de la casa está especialmente bien. ¿Te lo preparo?"
                 ],
                 openers: [
-                    "¿El de origen lo eliges por sabor o por nombre bonito?",
-                    "Te vi calibrar el molino con cara de científico. ¿Así de exigente eres con todo?",
-                    "¿Barista o química con delantal?"
+                    "Calibraste el molino con cara de científico. ¿Tan exigente eres con todo?",
+                    "¿Me preparas algo que no sepa a anuncio de televisión?",
+                    "Ese delantal te da autoridad. Casi me da miedo pedir el café del día.",
+                    "Si me dibujas algo en la espuma, ¿también adivinas mi humor?",
+                    "El de origen lo eliges por el nombre bonito, admítelo."
                 ]
             ),
             LocationArchetype(
@@ -251,9 +265,11 @@ public enum LocationCatalog {
                     "Llevo dos horas con el mismo párrafo. ¿Tú cómo te concentras aquí?"
                 ],
                 openers: [
-                    "¿Ese párrafo te está ganando la partida o ya le encontraste la trampa?",
-                    "Te vi subrayar con tres colores: ¿un código secreto o ansiedad académica?",
-                    "¿Estudiar aquí es por el café o por la gente que pasa?"
+                    "Tres colores para subrayar un solo artículo. Eso ya es arte.",
+                    "Ese párrafo te está ganando la partida. ¿Necesitas refuerzos?",
+                    "Apuntes, café y cara de llevar horas. ¿Cuántos exámenes te faltan?",
+                    "Me miraste por encima del libro. ¿El libro no estaba tan bueno?",
+                    "Si me resumes ese capítulo en una frase, prometo no bostezar."
                 ]
             ),
             LocationArchetype(
@@ -268,9 +284,11 @@ public enum LocationCatalog {
                     "Este café me ha salvado de mandar un correo horrible. ¿Tú cómo llevas el día?"
                 ],
                 openers: [
-                    "¿Cerraste el portátil porque terminaste o porque te rendiste con dignidad?",
-                    "Te vi mirar la pantalla como si te insultara. ¿Cliente difícil?",
-                    "¿Trabajas desde cafeterías o desde aquí te escapaste de la oficina?"
+                    "Cerraste el portátil con cara de alivio. ¿Terminaste o te rendiste con dignidad?",
+                    "Trabajas desde cafeterías. ¿Por libertad o porque en casa te distraes?",
+                    "Ese portátil pesa más que mi lista de pendientes.",
+                    "Si el café se acaba antes que el correo, ¿pides otro sin culpa?",
+                    "¿A qué cliente le estás escribiendo tantas veces?"
                 ]
             ),
             LocationArchetype(
@@ -285,9 +303,11 @@ public enum LocationCatalog {
                     "Dime una cosa: ¿dulce o salado? Y responde con el corazón."
                 ],
                 openers: [
-                    "¿El de frambuesa lo decoraste tú o lo mandó el destino?",
-                    "Te vi mirar la vitrina como si resolvieras un examen. ¿Empanada o pastel?",
-                    "¿Repostería o forma de hacer amigos por el estómago?"
+                    "Ese pastelito de frambuesas merece una explicación. ¿Cuál es su historia?",
+                    "Decorar con azúcar glas pide pulso de cirujana. ¿Te tiembla la mano con algo más?",
+                    "Mirabas la vitrina como quien resuelve un examen. ¿Cuál apruebas?",
+                    "La frambuesa del centro lo cambia todo. ¿Ese era el plan desde el principio?",
+                    "Si me cuentas la receta, juro que solo le cambio una cosita."
                 ]
             ),
             LocationArchetype(
@@ -302,9 +322,11 @@ public enum LocationCatalog {
                     "Hola. ¿Vienes a leer o a espiar lo que leo?"
                 ],
                 openers: [
-                    "¿Qué parte te hizo sonreír? Me quedé con la curiosidad.",
-                    "Te vi reír con el libro. ¿Es comedia o me estás escondiendo algo?",
-                    "¿Leer en cafeterías es un hábito o una forma elegante de no hacer nada?"
+                    "Te reíste con el libro y ahora tengo curiosidad. ¿Qué pasa en esa página?",
+                    "Novela en una mano y café en la otra. Ese es un deporte de riesgo.",
+                    "¿Leer aquí es hábito o una forma elegante de no hacer nada?",
+                    "Me miraste por encima de las páginas. ¿Salgo en la historia?",
+                    "Si te pregunto de qué va, ¿me lo cuentas sin spoilers?"
                 ]
             ),
             LocationArchetype(
@@ -319,9 +341,11 @@ public enum LocationCatalog {
                     "¿Eres de los que posan o de los que se tapan la cara?"
                 ],
                 openers: [
-                    "¿Qué estabas fotografiando, la luz o mi cara de sueño?",
-                    "Te vi ajustar la cámara tres veces. ¿Perfeccionista o indecisa?",
-                    "¿Retratas gente o coleccionas momentos en los que nadie te mira?"
+                    "Ajustaste la cámara tres veces. Yo diría que la luz no es el único problema.",
+                    "¿Qué tenía esa ventana que yo no?",
+                    "La luz de aquí es buena y tu cámara ya la encontró. ¿Es para el portafolio?",
+                    "¿Puedo salir en la próxima foto con menos cara de sorpresa?",
+                    "Retratas gente con una calma sospechosa. ¿Qué ves que yo no?"
                 ]
             )
         ],
@@ -392,9 +416,11 @@ public enum LocationCatalog {
                     "Si buscas un libro que no sabes cómo se llama, soy tu mejor opción."
                 ],
                 openers: [
-                    "¿Qué me recomiendas si no me gustan los libros que empiezan lento?",
-                    "Te vi ordenar el carrito como si fuera un rompecabezas. ¿Siempre tan metódica?",
-                    "¿Bibliotecaria o casamentera de libros?"
+                    "Ordenas el carrito como un rompecabezas. ¿Siempre tan metódica?",
+                    "Tienes el sello en la mano. ¿Me recomiendas un libro por mi cara?",
+                    "Si busco un libro sin saber cómo se llama, ¿me ayudas?",
+                    "Ese estante lo tienes más vigilado que una joyería.",
+                    "¿Cuál es el libro que recomiendas cuando quieres sonar interesante?"
                 ]
             ),
             LocationArchetype(
@@ -409,9 +435,11 @@ public enum LocationCatalog {
                     "Llevo aquí desde las ocho. ¿Tú a qué hora empiezas?"
                 ],
                 openers: [
-                    "¿Cuántos temas llevas hoy? Por la cara diría que más de los que querías.",
-                    "Te vi cambiar de marcador tres veces: ¿apuntes bonitos o pura supervivencia?",
-                    "¿Estudiar aquí es por el silencio o para que alguien te vea sufrir?"
+                    "Ese termo debe estar financiando media biblioteca. ¿Cuántos cafés llevas hoy?",
+                    "Cambiaste de marcador tres veces. Eso ya es estrategia de guerra.",
+                    "Estudiar aquí tiene que ser por el silencio. Nadie sufre tan callado.",
+                    "Me miraste como si yo fuera el tema cinco. ¿Me lo explicas?",
+                    "Si te pregunto por el tema cinco, ¿me lo explicas sin quejarte?"
                 ]
             ),
             LocationArchetype(
@@ -426,9 +454,11 @@ public enum LocationCatalog {
                     "Hola. Si vienes por el tema de historia local, estoy a punto de rendirme."
                 ],
                 openers: [
-                    "¿Encontraste lo que buscabas o el catálogo te ganó la partida?",
-                    "Te vi anotar referencias como si no hubiera mañana. ¿Qué estás investigando?",
-                    "¿La investigación es vocación o una forma elegante de vivir en bibliotecas?"
+                    "Media mesa ocupada por libros. ¿Estás investigando algo o escondiéndote?",
+                    "Anotas referencias como si no hubiera mañana. ¿Qué tema te tiene así?",
+                    "Ese catálogo te ganó la partida. ¿Encontraste lo que buscabas?",
+                    "Tantos libros para una sola becaria. ¿Te alcanza la mesa?",
+                    "Si me cuentas tu tema en una frase, prometo hacer una pregunta buena."
                 ]
             ),
             LocationArchetype(
@@ -443,9 +473,11 @@ public enum LocationCatalog {
                     "Hola. ¿Vienes a leer o a espiar lo que leemos en el club?"
                 ],
                 openers: [
-                    "¿Y cuál es el libro que más ha dividido al club?",
-                    "Te vi repartir separadores como si fueran invitaciones. ¿Me toca uno?",
-                    "¿Club de lectura o excusa para discutir con estilo?"
+                    "Repartes separadores como si fueran invitaciones. ¿Me toca uno?",
+                    "¿Cuál fue el libro que más dividió al club? Quiero tomar partido.",
+                    "Se te nota con ganas de convencer a alguien de un libro. ¿Es tu misión de hoy?",
+                    "Si opino que los finales abiertos son una estafa, ¿me dejas entrar?",
+                    "Organizas el club y todavía te queda energía para discutir. Admirable."
                 ]
             ),
             LocationArchetype(
@@ -460,9 +492,11 @@ public enum LocationCatalog {
                     "Hola. ¿Tú qué opinas de los museos: imprescindibles o mejor en foto?"
                 ],
                 openers: [
-                    "¿Qué tiene esa lámina que te quedaste mirándola un minuto?",
-                    "Te vi escribir en los márgenes del libro: ¿eres de los que discuten con el autor?",
-                    "¿Historia del arte o detective de cuadros?"
+                    "Esa lámina te tiene hipnotizada desde hace un minuto. ¿Qué secreto trae?",
+                    "Escribes en los márgenes del libro. Eso es discutir con el autor.",
+                    "Te brillan los ojos con ese cuadro. ¿Qué acabas de descubrir?",
+                    "Si el pintor estuviera aquí, ¿le preguntarías por la técnica?",
+                    "Historia del arte en esta sala tiene mucho sentido. ¿Cuál es tu obra favorita?"
                 ]
             ),
             LocationArchetype(
@@ -478,8 +512,10 @@ public enum LocationCatalog {
                 ],
                 openers: [
                     "¿Qué frase estabas practicando? Me sonó a algo bonito.",
-                    "Te vi repetir en voz baja: ¿estudiando o ensayando una declaración?",
-                    "¿Idiomas por gusto o para escaparte más lejos?"
+                    "Haces caras raras mientras repites. ¿Peleas con la pronunciación?",
+                    "Estudiar idiomas por gusto tiene algo de aventura.",
+                    "Repetías en voz baja. ¿Estás ensayando una declaración?",
+                    "Si te digo una frase en otro idioma, ¿te ríes primero?"
                 ]
             )
         ],
@@ -550,9 +586,11 @@ public enum LocationCatalog {
                     "Hola. ¿Qué canción te haría quedarte hasta el cierre?"
                 ],
                 openers: [
-                    "¿Cómo sabes qué canción poner cuando la pista está a punto de apagarse?",
-                    "Te vi elegir el tema como si adivinases el futuro. ¿Lees mentes o solo caras?",
-                    "¿DJ por vocación o porque te gusta que la gente se mueva a tu ritmo?"
+                    "Un auricular puesto y otro al aire. ¿Mezclas música o escuchas a escondidas?",
+                    "Eliges el tema como si adivinaras el futuro. ¿Lees mentes?",
+                    "¿Cómo sabes qué canción salva la noche justo a tiempo?",
+                    "Ese gesto de mover la perilla tiene mucho de mago.",
+                    "Si te pido una canción que salve la noche, ¿cuál me pones?"
                 ]
             ),
             LocationArchetype(
@@ -567,9 +605,11 @@ public enum LocationCatalog {
                     "Primera vez por aquí, ¿verdad? Se te nota en la cara de estar buscando la salida."
                 ],
                 openers: [
+                    "Secas una copa y ya miras la próxima mesa. ¿Alguna vez te detienes?",
+                    "Sirves tres mesas sin pestañear. Dime dónde aprendiste ese malabarismo.",
                     "¿Qué me recomiendas que no me arrepienta mañana?",
-                    "Te vi servir tres mesas sin pestañear. ¿Dónde aprendiste a hacer malabares?",
-                    "¿Camarera o coordinadora de caos nocturno?"
+                    "Esa bandeja tiene más equilibrio que mi semana entera.",
+                    "Si la carta te parece un examen, ¿cuál es la respuesta que siempre acierta?"
                 ]
             ),
             LocationArchetype(
@@ -584,9 +624,11 @@ public enum LocationCatalog {
                     "¿Tú también vienes a mirar cómo la noche cambia de color?"
                 ],
                 openers: [
-                    "¿Qué estabas fotografiando, las luces o la cara de la gente?",
-                    "Te vi cambiar la batería como si te jugaras la vida. ¿La noche es corta?",
-                    "¿Fotografías la noche o coleccionas versiones de la gente que nadie ve?"
+                    "¿Qué estabas fotografiando: las luces o la cara de la gente?",
+                    "Cambiaste la batería como si te jugaras la vida. La noche es corta.",
+                    "Bajaste la cámara con sonrisa de foto buena. ¿Me la enseñas?",
+                    "Si salgo borrosa en tu próxima foto, ¿es culpa de la luz o de mi cara?",
+                    "Fotografiar de noche tiene algo de cazadora. ¿Qué buscas que no se ve?"
                 ]
             ),
             LocationArchetype(
@@ -601,9 +643,11 @@ public enum LocationCatalog {
                     "Necesito una pausa. ¿Me recomiendas algo que no me quite la voz?"
                 ],
                 openers: [
-                    "¿El último tema lo cantas siempre igual o lo cambias según el público?",
-                    "Te vi buscar el silencio después de cantar. ¿Se descansa la voz o la cabeza?",
-                    "¿Cantar es tu trabajo o tu manera de hablar más alto?"
+                    "El último tema lo cantas siempre igual, aunque no lo admitas.",
+                    "Buscas el silencio después de cantar. ¿Descansa la voz o la cabeza?",
+                    "Bajaste del escenario con el micrófono y la adrenalina puesta. ¿Qué se siente?",
+                    "Cantar es tu manera de hablar más alto. ¿Y cuando quieres que te escuchen?",
+                    "Si te pido una canción para la barra, ¿me cobras entrada?"
                 ]
             ),
             LocationArchetype(
@@ -618,9 +662,11 @@ public enum LocationCatalog {
                     "Hola. ¿Vienes con grupo o te lanzaste solo a la noche?"
                 ],
                 openers: [
-                    "¿Conoces a todo el mundo aquí o lo haces parecer?",
-                    "Te vi saludar a diez personas en dos minutos. ¿Eres del bar o el alcalde?",
-                    "¿Conectar gente es tu trabajo o tu pasatiempo favorito?"
+                    "Saludas a diez personas en dos minutos. Tienes contactos hasta en la barra.",
+                    "¿Conoces a todo el mundo aquí? A mí me presentaron a dos y ya perdí la cuenta.",
+                    "Apuntas nombres en el teléfono. ¿Es para no olvidarlos?",
+                    "Me presentaste a alguien en tres segundos. Eso es puro oficio.",
+                    "Si me presentas a alguien, ¿me garantizas que no sea tu jefe?"
                 ]
             ),
             LocationArchetype(
@@ -636,8 +682,10 @@ public enum LocationCatalog {
                 ],
                 openers: [
                     "¿Qué se celebra? Me gusta sumarme a las buenas noticias.",
-                    "Te vi brindar con todo el grupo: ¿cumpleaños o una victoria secreta?",
-                    "¿Celebrar es tu especialidad o solo una excusa para salir?"
+                    "Fin de exámenes y sonrisa de libertad. ¿Cómo se llama el plan de esta noche?",
+                    "Brindas con todo el grupo. ¿Cumpleaños o victoria secreta?",
+                    "Si me sumo a la celebración, ¿qué brindis me toca decir?",
+                    "Esa energía de viernes en miércoles. ¿Me prestas un poco?"
                 ]
             )
         ],
@@ -714,9 +762,11 @@ public enum LocationCatalog {
                     "Te vi sonreír con el estribillo. ¿Te gusta la música en vivo o el ambiente?"
                 ],
                 openers: [
-                    "¿Esa canción es tuya o la rescata de algún lugar?",
-                    "Te vi escuchar con atención: ¿músico o simplemente alguien que sabe escuchar?",
-                    "¿Tocar en la calle es por la música o por la gente que se cruza?"
+                    "Afinas la guitarra como si tuvieras una cita con la plaza. ¿Qué sigue?",
+                    "¿Esa canción es tuya? Me quedé con ganas de saber cómo termina.",
+                    "Tocas en la calle y la gente se detiene. Eso no pasa por casualidad.",
+                    "Escuchabas con tanta atención que no sabía si la música la ponías tú.",
+                    "Si te pido una canción triste, ¿me cobras extra?"
                 ]
             ),
             LocationArchetype(
@@ -731,9 +781,11 @@ public enum LocationCatalog {
                     "Te vi fijarte en la taza azul. ¿Es para ti o para regalar?"
                 ],
                 openers: [
+                    "Mirabas la taza dos veces. ¿Ves algo que yo no?",
+                    "Envuelves con papel kraft con una precisión sospechosa. ¿Cada paquete lleva historia?",
                     "¿Cuánto tiempo te lleva hacer una pieza como esta?",
-                    "Te vi mirar la taza dos veces. ¿Es por la forma o por el color?",
-                    "¿Vender en el mercado es tu trabajo o tu manera de conocer gente?"
+                    "Vender en el mercado tiene mucho de teatro. ¿Te gusta el papel?",
+                    "Si te regateo, ¿te ofendo o empieza la parte divertida?"
                 ]
             ),
             LocationArchetype(
@@ -749,8 +801,10 @@ public enum LocationCatalog {
                 ],
                 openers: [
                     "¿Cuál es la historia que más te gusta contar de esta ciudad?",
-                    "Te vi señalar la estatua con orgullo. ¿Es tu favorita o la más mentirosa?",
-                    "¿Guía turística por vocación o por amor a contar historias?"
+                    "Señalas la estatua con orgullo. ¿Es tu favorita?",
+                    "Descansas junto a la fuente después del recorrido. ¿Hablas tú o escucho yo?",
+                    "Ese dato raro de la plaza me lo voy a creer, aunque lo hayas inventado.",
+                    "Si te pido un dato falso para impresionar a alguien, ¿me lo das?"
                 ]
             ),
             LocationArchetype(
@@ -766,8 +820,10 @@ public enum LocationCatalog {
                 ],
                 openers: [
                     "¿Qué ruta recomiendas para cruzar la ciudad sin pelearse con el tráfico?",
-                    "Te vi revisar la rueda como mecánica. ¿Siempre tan autosuficiente?",
-                    "¿La bici es tu medio de transporte o tu manera de mirar la ciudad?"
+                    "Esa bici tiene más kilómetros que mi agenda. ¿Cuál fue el mejor viaje?",
+                    "Revisas la rueda como mecánica. ¿Siempre tan autosuficiente?",
+                    "La bici es tu manera de mirar la ciudad. El tráfico no opina igual.",
+                    "Si te pido que me enseñes a andar sin manos, ¿aceptas?"
                 ]
             ),
             LocationArchetype(
@@ -783,8 +839,10 @@ public enum LocationCatalog {
                 ],
                 openers: [
                     "¿Qué te llamó la atención de esta esquina?",
-                    "Te vi esperar el momento con la cámara lista. ¿Qué estabas esperando?",
-                    "¿Fotografiar la calle es un pasatiempo o una forma de entender a la gente?"
+                    "Esperabas el momento con la cámara lista. ¿Qué estabas esperando?",
+                    "Bajas la cámara con sonrisa cómplice. ¿Qué acabas de atrapar?",
+                    "Fotografiar la calle te obliga a mirar de verdad. Me gusta esa idea.",
+                    "Si me dejo retratar, ¿me prometes que no salgo con cara de susto?"
                 ]
             ),
             LocationArchetype(
@@ -800,8 +858,10 @@ public enum LocationCatalog {
                 ],
                 openers: [
                     "¿Qué estudias? Por la cara diría que vienes de una clase larga.",
-                    "Te vi escuchar música con un solo auricular: ¿pendiente de todo o de nada?",
-                    "¿El autobús siempre tarda así o hoy es un castigo especial?"
+                    "Escuchas música con un solo auricular. ¿Pendiente de todo?",
+                    "¿El autobús siempre tarda así? Hoy parece castigo especial.",
+                    "Mochila llena y cara de querer llegar a casa. ¿Qué te falta para desconectar?",
+                    "Si el bus no llega, ¿me acompañas a inventar un plan B?"
                 ]
             )
         ],

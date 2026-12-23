@@ -183,10 +183,12 @@ struct LocationCastView: View {
     private func memberCard(_ member: AvatarProfile) -> some View {
         let resolved = viewModel.avatarProfile(id: member.id) ?? member
         let isContact = viewModel.contact(for: member.id) != nil
-        let stage = viewModel.memory(for: member.id).relationship?.stage ?? .primerEncuentro
-        let sessions = viewModel.sessions(for: member.id)
         return Button(action: {
-            detailAvatar = resolved
+            if isContact {
+                detailAvatar = resolved
+            } else {
+                viewModel.approachEncounter(avatarID: member.id)
+            }
         }) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .top, spacing: 12) {
@@ -201,68 +203,23 @@ struct LocationCastView: View {
                     )
                     .frame(width: 90, height: 90)
 
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack(spacing: 6) {
-                            Text(member.name)
-                                .font(.system(size: 19, weight: .black, design: .rounded))
-                                .foregroundColor(StudioUI.primaryWhite)
-                            Text("\(member.age)")
-                                .font(.system(size: 9, weight: .black, design: .monospaced))
-                                .foregroundColor(StudioUI.arrianeRose)
-                                .padding(.horizontal, 5)
-                                .padding(.vertical, 2)
-                                .background(Capsule().fill(StudioUI.arrianeRose.opacity(0.16)))
-                            Spacer(minLength: 0)
-                            if isContact {
-                                Text("CONTACTO")
-                                    .font(.system(size: 7.5, weight: .black, design: .monospaced))
-                                    .foregroundColor(StudioUI.successGreen)
-                                    .padding(.horizontal, 6)
-                                    .padding(.vertical, 3)
-                                    .background(Capsule().fill(StudioUI.successGreen.opacity(0.14)))
-                            } else {
-                                Text("EFÍMERO")
-                                    .font(.system(size: 7.5, weight: .black, design: .monospaced))
-                                    .foregroundColor(StudioUI.amberGold)
-                                    .padding(.horizontal, 6)
-                                    .padding(.vertical, 3)
-                                    .background(Capsule().fill(StudioUI.amberGold.opacity(0.14)))
-                            }
-                        }
-                        Text(member.occupation)
-                            .font(.system(size: 12, weight: .bold, design: .rounded))
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(member.name)
+                            .font(.system(size: 19, weight: .black, design: .rounded))
                             .foregroundColor(StudioUI.primaryWhite)
-                            .lineLimit(2)
-                        Text(member.activity)
-                            .font(.system(size: 11.5, weight: .semibold, design: .rounded))
-                            .foregroundColor(StudioUI.primaryWhite)
-                            .lineLimit(2)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text(member.outfit)
-                            .font(.system(size: 10.5, weight: .medium, design: .rounded))
-                            .foregroundColor(StudioUI.secondaryWhite)
-                            .lineLimit(2)
-                            .fixedSize(horizontal: false, vertical: true)
+                        appearanceLine(icon: "tshirt.fill", text: member.outfit, tint: StudioUI.secondaryWhite)
+                        appearanceLine(icon: "figure.walk", text: member.activity, tint: StudioUI.primaryWhite)
                     }
                 }
 
-                HStack(spacing: 7) {
-                    miniTag(icon: "book.closed.fill", text: stage.shortTitle, tint: StudioUI.secondaryWhite)
-                    if isContact {
-                        miniTag(icon: "camera.fill", text: resolved.instagramHandle, tint: StudioUI.successGreen)
-                    }
-                    if let last = sessions.first {
-                        miniTag(icon: "bubble.left.and.bubble.right.fill", text: "\(last.debrief.gradeText) · \(sessions.count)", tint: StudioUI.secondaryWhite)
-                    }
+                HStack(spacing: 4) {
                     Spacer(minLength: 0)
-                    HStack(spacing: 4) {
-                        Text(isContact ? "Abrir contacto" : "Conocer")
-                            .font(.system(size: 10.5, weight: .black, design: .rounded))
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 9, weight: .black))
-                    }
-                    .foregroundColor(StudioUI.primaryWhite)
+                    Text(isContact ? "Abrir contacto" : "Acercarse")
+                        .font(.system(size: 10.5, weight: .black, design: .rounded))
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 9, weight: .black))
                 }
+                .foregroundColor(StudioUI.primaryWhite)
             }
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -279,22 +236,23 @@ struct LocationCastView: View {
             )
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(member.name), \(member.occupation), \(member.age) años. \(isContact ? "Contacto guardado" : "Encuentro efímero"). Toca para conocerla.")
+        .accessibilityLabel("\(member.name). \(member.outfit). \(member.activity). \(isContact ? "Contacto guardado" : "Encuentro efímero"). \(isContact ? "Toca para abrir el contacto." : "Toca para acercarte.")")
     }
 
-    private func miniTag(icon: String, text: String, tint: Color) -> some View {
-        HStack(spacing: 4) {
+    private func appearanceLine(icon: String, text: String, tint: Color) -> some View {
+        HStack(alignment: .top, spacing: 5) {
             Image(systemName: icon)
-                .font(.system(size: 8.5, weight: .bold))
+                .font(.system(size: 9.5, weight: .bold))
+                .foregroundColor(tint.opacity(0.72))
+                .frame(width: 12)
+                .padding(.top, 2)
             Text(text)
-                .font(.system(size: 8.5, weight: .black, design: .monospaced))
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
+                .font(.system(size: 11.5, weight: .semibold, design: .rounded))
+                .foregroundColor(tint)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
         }
-        .foregroundColor(tint)
-        .padding(.horizontal, 7)
-        .padding(.vertical, 4)
-        .background(Capsule().fill(tint.opacity(0.10)))
     }
 
     private var disclaimer: some View {

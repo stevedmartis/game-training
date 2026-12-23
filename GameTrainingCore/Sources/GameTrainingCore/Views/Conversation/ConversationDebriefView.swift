@@ -836,7 +836,7 @@ public struct ConversationDebriefView: View {
                     Image(systemName: "minus.circle.fill")
                         .font(.system(size: 11, weight: .bold))
                         .foregroundColor(tint)
-                    Text("No respondiste: la llamada se cortó antes de contestar.")
+                    Text("No respondiste: la conversación se cortó antes de contestar.")
                         .font(.system(size: 12, weight: .semibold, design: .rounded))
                         .foregroundColor(StudioUI.secondaryWhite)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1328,7 +1328,7 @@ public struct ConversationDebriefView: View {
                 statusIcon: "checkmark.seal.fill",
                 statusText: "Instagram conseguido",
                 detail: "\(contact.avatar.name) ya está en Contactos · \(contact.instagramHandle)",
-                footnote: "Podrás escribirle o llamarle cuando quieras.",
+                footnote: "Podrás escribirle o hablar con esta persona cuando quieras.",
                 tint: StudioUI.successGreen,
                 accessibility: "Contacto guardado: \(contact.avatar.name), \(contact.instagramHandle)"
             )
@@ -1342,7 +1342,7 @@ public struct ConversationDebriefView: View {
                 detail: "\(avatarProfile.name) no se guardó como contacto.",
                 footnote: didAdvance
                     ? "Se cumplió el objetivo, pero el contacto no quedó en Contactos. Esta sesión sigue en el historial."
-                    : "Al salir del lugar no podrás volver a llamarle. Esta sesión queda en el historial.",
+                    : "Al salir del lugar no podrás volver a hablar con esta persona. Esta sesión queda en el historial.",
                 tint: StudioUI.amberGold,
                 accessibility: "Encuentro no guardado: \(didAdvance ? "no se guardó el contacto" : "no conseguiste su Instagram")"
             )
@@ -1704,7 +1704,7 @@ private struct TestDetailSheet: View {
                     } else {
                         DebriefSpeechBlock(
                             label: "TU RESPUESTA",
-                            text: "No respondiste. La llamada se cortó antes de contestar.",
+                            text: "No respondiste. La conversación se cortó antes de contestar.",
                             tint: StudioUI.arrianeSoftRed
                         )
                     }
