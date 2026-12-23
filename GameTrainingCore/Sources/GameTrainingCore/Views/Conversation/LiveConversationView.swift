@@ -30,16 +30,15 @@ public struct LiveConversationView: View {
         self.viewModel = viewModel
     }
 
+    /// La sesión se muestra directamente en cuanto empieza: mientras la voz
+    /// todavía conecta en segundo plano ya se ve la vista de conversación (con el
+    /// estado «Conectando…» en la cabecera), sin pantalla intermedia.
     private var isLiveVoiceStage: Bool {
-        viewModel.isLiveVoiceActive && viewModel.phase == .active
-    }
-
-    private var isConnecting: Bool {
-        viewModel.phase == .connecting
+        (viewModel.phase == .active || viewModel.phase == .connecting) && viewModel.inputMode == .voz
     }
 
     private var isTextStage: Bool {
-        viewModel.phase == .active && !viewModel.isLiveVoiceActive
+        (viewModel.phase == .active || viewModel.phase == .connecting) && !isLiveVoiceStage
     }
 
     private var avatarState: ArrianeAvatarState {
@@ -51,7 +50,7 @@ public struct LiveConversationView: View {
     }
 
     private var statusText: String {
-        if viewModel.phase == .connecting { return "Conectando con \(viewModel.selectedAvatar.name)…" }
+        if viewModel.phase == .connecting { return "Conectando…" }
         if viewModel.isArrianeSpeaking { return "Hablando…" }
         if viewModel.isArrianeThinking { return "Pensando…" }
         if viewModel.isMuted && viewModel.isLiveVoiceActive { return "Micrófono silenciado" }
@@ -103,9 +102,7 @@ public struct LiveConversationView: View {
                         .transition(.opacity.combined(with: .move(edge: .top)))
                 }
 
-                if isConnecting {
-                    connectingStage
-                } else if isLiveVoiceStage {
+                if isLiveVoiceStage {
                     voiceStage
                 } else if isTextStage {
                     textStage
@@ -225,10 +222,9 @@ public struct LiveConversationView: View {
         showOpenerGuide = true
     }
 
-    /// La X (y Cancelar durante la conexión) solo cierra con confirmación y nunca
-    /// evalúa: si hubo interacción se descarta sin análisis; si no la hubo se avisa
-    /// que no se evaluará ni guardará. La evaluación se dispara únicamente desde el
-    /// botón inferior o el banner «Evaluar».
+    /// La X solo cierra con confirmación y nunca evalúa: si hubo interacción se
+    /// descarta sin análisis; si no la hubo se avisa que no se evaluará ni guardará.
+    /// La evaluación se dispara únicamente desde el botón inferior o el banner «Evaluar».
     private func requestExit() {
         dismissKeyboard()
         if viewModel.hasEvaluableInteraction {
@@ -428,43 +424,6 @@ public struct LiveConversationView: View {
         .padding(.vertical, 9)
         .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(StudioUI.amberGold.opacity(0.12)))
         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(StudioUI.amberGold.opacity(0.3), lineWidth: 1))
-    }
-
-    // MARK: Conectando
-
-    private var connectingStage: some View {
-        VStack(spacing: 18) {
-            Spacer()
-            ArrianeAvatarView(
-                state: .thinking,
-                audioLevel: 0,
-                inputLevel: 0,
-                size: 210,
-                palette: viewModel.selectedAvatar.palette,
-                accessory: viewModel.selectedAvatar.accessory,
-                accessibilityName: viewModel.selectedAvatar.name
-            )
-            VStack(spacing: 6) {
-                Text("Conectando con \(viewModel.selectedAvatar.name)")
-                    .font(.system(size: 20, weight: .black, design: .rounded))
-                    .foregroundColor(StudioUI.primaryWhite)
-                Text("Preparando la conversación…")
-                    .font(.system(size: 13, weight: .medium, design: .rounded))
-                    .foregroundColor(StudioUI.mutedWhite)
-            }
-            Spacer()
-            Button(action: { requestExit() }) {
-                Text("Cancelar")
-                    .font(.system(size: 14, weight: .bold, design: .rounded))
-                    .foregroundColor(StudioUI.primaryWhite)
-                    .padding(.horizontal, 26)
-                    .padding(.vertical, 12)
-                    .background(Capsule().fill(StudioUI.controlBlackContainer))
-                    .overlay(Capsule().stroke(StudioUI.buttonBorder, lineWidth: 1))
-            }
-            .buttonStyle(.plain)
-            .padding(.bottom, 28)
-        }
     }
 
     // MARK: Voz en vivo

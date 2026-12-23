@@ -5,9 +5,6 @@ import Combine
 /// Fase de la sesión de conversación con Arriane.
 public enum ConversationPhase: Equatable, Sendable {
     case idle
-    /// Acercamiento a un encuentro de lugar: avatar e información superficial
-    /// con un contador breve antes de abrir la conversación.
-    case approaching
     case connecting
     case active
     case ending
@@ -56,9 +53,13 @@ public final class ConversationViewModel: ObservableObject {
     @Published public private(set) var lastEngineSource: String = "Texto · Gemini"
 
     // MARK: Acercamiento a encuentros de lugar
+    /// Miembro del cast al que te estás acercando ahora mismo (nil si no hay
+    /// acercamiento en curso). El progreso se muestra en su tarjeta del lugar
+    /// mientras la fase sigue en `.idle`; al terminar se abre el chat directamente.
+    @Published public private(set) var approachAvatarID: String?
     /// Segundos que dura el acercamiento actual (3–6 s por defecto).
     @Published public private(set) var approachTotalSeconds: Int = 0
-    /// Segundos restantes del contador visible en la vista de acercamiento.
+    /// Segundos restantes del progreso visible en la tarjeta del cast.
     @Published public private(set) var approachRemainingSeconds: Int = 0
     /// Modo de entrada elegido para la conversación que se abrirá tras acercarse.
     @Published public private(set) var approachInputMode: ConversationInputMode = .voz
@@ -274,6 +275,7 @@ public final class ConversationViewModel: ObservableObject {
         let available = knownAvatars
         guard available.contains(where: { $0.id == id }) else { return }
         guard id != selectedAvatarID else { return }
+        cancelApproach()
         selectedAvatarID = id
         // Solo se persiste entre lanzamientos lo que seguirá existiendo: serie, custom y contactos.
         // Los encuentros efímeros viven en memoria durante la visita.
@@ -329,6 +331,7 @@ public final class ConversationViewModel: ObservableObject {
     /// Volver a entrar en el mismo lugar genera otro cast distinto.
     public func enterLocation(_ location: LocationDefinition) {
         guard phase == .idle else { return }
+        cancelApproach()
         let previousCastNames = Set((currentCast?.members ?? []).map { $0.name.lowercased() })
         let excluded = Set(knownAvatars.map { $0.name.lowercased() }).union(previousCastNames)
         let cast = LocationAvatarGenerator.generateCast(
@@ -346,6 +349,7 @@ public final class ConversationViewModel: ObservableObject {
     /// se guardaron como contacto dejan de estar disponibles; los contactos se conservan.
     public func leaveLocation() {
         guard phase == .idle else { return }
+        cancelApproach()
         let wasEphemeral = isEphemeralEncounterSelected
         currentLocation = nil
         currentCast = nil
@@ -365,10 +369,32 @@ public final class ConversationViewModel: ObservableObject {
         return 3 + (hash % 4)
     }
 
-    /// Inicia el acercamiento a un miembro del cast actual: selecciona al avatar,
-    /// muestra la vista de acercamiento con información superficial y un contador
-    /// de 3–6 s, y al terminar abre la conversación normal (voz o texto).
-    /// No evalúa ni guarda nada si se cancela.
+    /// True si este miembro del cast es el que está mostrando progreso de
+    /// acercamiento en su tarjeta.
+    public func isApproaching(avatarID: String) -> Bool {
+        approachAvatarID == avatarID
+    }
+
+    /// Progreso 0...1 del acercamiento visible en la tarjeta del miembro.
+    public func approachProgress(for avatarID: String) -> Double {
+        guard approachAvatarID == avatarID, approachTotalSeconds > 0 else { return 0 }
+        let elapsed = approachTotalSeconds - approachRemainingSeconds
+        return min(1, max(0, Double(elapsed) / Double(approachTotalSeconds)))
+    }
+
+    private func stopApproach() {
+        approachTask?.cancel()
+        approachTask = nil
+        approachToken = UUID()
+        approachAvatarID = nil
+        approachTotalSeconds = 0
+        approachRemainingSeconds = 0
+    }
+
+    /// Inicia el acercamiento a un miembro del cast actual: selecciona al avatar
+    /// y muestra su progreso (3–6 s) dentro de la tarjeta del lugar, sin vista
+    /// intermedia. Al terminar abre directamente la conversación normal (voz o
+    /// texto) con la guía de abridores. No evalúa ni guarda nada si se cancela.
     public func approachEncounter(
         avatarID: String,
         inputMode: ConversationInputMode? = nil,
@@ -397,25 +423,28 @@ public final class ConversationViewModel: ObservableObject {
         outputLevel = 0
         elapsedSeconds = 0
         noticeMessage = nil
+        if phase == .debrief { phase = .idle }
 
         let chosenMode = inputMode ?? self.inputMode
         self.inputMode = chosenMode
         approachInputMode = chosenMode
         let seconds = max(1, durationSeconds ?? Self.approachDuration(for: avatarID))
+        approachAvatarID = avatarID
         approachTotalSeconds = seconds
         approachRemainingSeconds = seconds
 
         approachTask?.cancel()
         approachToken = UUID()
         let token = approachToken
-        phase = .approaching
         GameLogger.conversation("🚶 Acercándose a \(selectedAvatar.name) en \(selectedAvatar.contextTitle) · \(seconds) s · modo=\(chosenMode == .voz ? "voz" : "texto")")
 
         approachTask = Task { @MainActor [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
                 guard !Task.isCancelled, let self else { return }
-                guard self.phase == .approaching, self.approachToken == token else { return }
+                guard self.phase == .idle,
+                      self.approachAvatarID == avatarID,
+                      self.approachToken == token else { return }
                 if self.approachRemainingSeconds > 1 {
                     self.approachRemainingSeconds -= 1
                 } else {
@@ -426,30 +455,26 @@ public final class ConversationViewModel: ObservableObject {
         }
     }
 
-    /// Termina el acercamiento y abre la conversación normal con el modo elegido
-    /// (el que se pasó al acercarse, o el indicado aquí si se elige otro).
+    /// Termina el acercamiento y abre directamente la conversación normal con el
+    /// modo elegido (el que se pasó al acercarse, o el indicado aquí si se elige otro).
     public func completeApproach(inputMode: ConversationInputMode? = nil) {
-        guard phase == .approaching else { return }
-        approachTask?.cancel()
-        approachTask = nil
-        approachToken = UUID()
+        guard let avatarID = approachAvatarID else { return }
+        guard selectedAvatarID == avatarID else {
+            cancelApproach()
+            return
+        }
         let mode = inputMode ?? approachInputMode
-        approachRemainingSeconds = 0
-        // `startSession` exige idle/debrief; el acercamiento es transitorio.
-        phase = .idle
+        stopApproach()
         startSession(inputMode: mode)
     }
 
     /// Cancela el acercamiento sin iniciar sesión, sin evaluar y sin guardar nada.
     /// El cast del lugar sigue disponible para volver a acercarse.
     public func cancelApproach() {
-        guard phase == .approaching else { return }
-        approachTask?.cancel()
-        approachTask = nil
-        approachToken = UUID()
-        approachRemainingSeconds = 0
-        phase = .idle
-        GameLogger.conversation("↩️ Acercamiento a \(selectedAvatar.name) cancelado.")
+        guard approachAvatarID != nil else { return }
+        let name = selectedAvatar.name
+        stopApproach()
+        GameLogger.conversation("↩️ Acercamiento a \(name) cancelado.")
     }
 
     /// Inicia una sesión con un miembro del cast actual (encuentro de lugar).
@@ -657,10 +682,7 @@ public final class ConversationViewModel: ObservableObject {
         timerTask = nil
         connectTimeoutTask?.cancel()
         connectTimeoutTask = nil
-        approachTask?.cancel()
-        approachTask = nil
-        approachToken = UUID()
-        approachRemainingSeconds = 0
+        stopApproach()
         engine.disconnect()
         speech.stop()
         cancelPendingDictationRestart()
@@ -1339,11 +1361,7 @@ public final class ConversationViewModel: ObservableObject {
         dictationErrorRetries = 0
         speechDraftRecognizer.cancel()
         stopTimer()
-        approachTask?.cancel()
-        approachTask = nil
-        approachToken = UUID()
-        approachRemainingSeconds = 0
-        approachTotalSeconds = 0
+        stopApproach()
         approachInputMode = .voz
         sessionToken = UUID()
         sessionStartedAt = nil
