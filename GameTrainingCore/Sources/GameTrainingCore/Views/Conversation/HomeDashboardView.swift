@@ -109,13 +109,19 @@ public struct HomeDashboardView: View {
                     .trim(from: 0, to: max(0.02, CGFloat(rank.progress)))
                     .stroke(
                         AngularGradient(
-                            colors: [Color.white, StudioUI.secondaryWhite, Color.white],
+                            colors: [
+                                StudioUI.brandBlueLight,
+                                StudioUI.brandBlue,
+                                StudioUI.brandBlueDeep,
+                                StudioUI.brandBlueLight
+                            ],
                             center: .center
                         ),
                         style: StrokeStyle(lineWidth: 9, lineCap: .round)
                     )
                     .rotationEffect(.degrees(-90))
                     .animation(.easeOut(duration: 0.9), value: rank.progress)
+                    .shadow(color: StudioUI.brandBlue.opacity(0.45), radius: 6, x: 0, y: 0)
                 VStack(spacing: 0) {
                     Image(systemName: "bolt.fill")
                         .font(.system(size: 13, weight: .black))
@@ -287,10 +293,11 @@ public struct HomeDashboardView: View {
                 HStack(spacing: 8) {
                     Text("SIGUIENTE")
                         .font(.system(size: 9, weight: .black, design: .monospaced))
-                        .foregroundColor(.black)
-                        .padding(.horizontal, 7)
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 8)
                         .padding(.vertical, 4)
-                        .background(Capsule().fill(StudioUI.accentCyan))
+                        .background(Capsule().fill(StudioUI.brandBlueGradient))
+                        .shadow(color: StudioUI.brandBlue.opacity(0.35), radius: 4, x: 0, y: 1)
                     Text((suggestedConcept.isEmpty ? "Tu siguiente fase" : suggestedConcept).uppercased())
                         .font(.system(size: 13, weight: .black, design: .rounded))
                         .foregroundColor(StudioUI.primaryWhite)
@@ -357,9 +364,11 @@ public struct HomeDashboardView: View {
                     HStack(spacing: 9) {
                         Text(last.debrief.gradeText)
                             .font(.system(size: 15, weight: .black, design: .rounded))
-                            .foregroundColor(.black)
+                            .foregroundColor(.white)
                             .frame(width: 40, height: 40)
-                            .background(Circle().fill(StudioUI.arrianeRose))
+                            .background(Circle().fill(StudioUI.brandBlueGradient))
+                            .overlay(Circle().stroke(Color.white.opacity(0.32), lineWidth: 0.8))
+                            .shadow(color: StudioUI.brandBlue.opacity(0.45), radius: 7, x: 0, y: 2)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Última charla · \(last.date.formatted(date: .abbreviated, time: .shortened))")
                                 .font(.system(size: 9, weight: .black, design: .monospaced))

@@ -280,9 +280,10 @@ public struct UserProfileRoadmapView: View {
                         .stroke(
                             AngularGradient(
                                 gradient: Gradient(colors: [
-                                    Color.white,
-                                    StudioUI.secondaryWhite,
-                                    Color.white
+                                    StudioUI.brandBlueLight,
+                                    StudioUI.brandBlue,
+                                    StudioUI.brandBlueDeep,
+                                    StudioUI.brandBlueLight
                                 ]),
                                 center: .center
                             ),
@@ -293,7 +294,7 @@ public struct UserProfileRoadmapView: View {
                         .shadow(
                             color: isAnimatingCardDecay
                                 ? StudioUI.recordRed.opacity(0.65)
-                                : (isAnimatingCardXP ? StudioUI.accentCyan.opacity(0.65) : StudioUI.accentCyan.opacity(0.35)),
+                                : (isAnimatingCardXP ? StudioUI.brandBlueLight.opacity(0.75) : StudioUI.brandBlue.opacity(0.45)),
                             radius: (isAnimatingCardXP || isAnimatingCardDecay) ? 20 : 14,
                             x: 0,
                             y: 0
@@ -370,7 +371,7 @@ public struct UserProfileRoadmapView: View {
                         )
                     } else if isAnimatingCardXP {
                         RadialGradient(
-                            colors: [StudioUI.accentCyan.opacity(0.12), Color.clear],
+                            colors: [StudioUI.brandBlue.opacity(0.18), Color.clear],
                             center: .center,
                             startRadius: 10,
                             endRadius: 160
@@ -381,7 +382,7 @@ public struct UserProfileRoadmapView: View {
             .cornerRadius(22)
             .scaleEffect(cardScale)
             .shadow(
-                color: (isAnimatingCardDecay ? StudioUI.recordRed : StudioUI.accentCyan).opacity(cardGlowOpacity),
+                color: (isAnimatingCardDecay ? StudioUI.recordRed : StudioUI.brandBlue).opacity(cardGlowOpacity),
                 radius: (isAnimatingCardXP || isAnimatingCardDecay) ? 24 : 0,
                 x: 0,
                 y: 0
@@ -392,7 +393,7 @@ public struct UserProfileRoadmapView: View {
                         isAnimatingCardDecay ?
                             StudioUI.recordRed.opacity(cardGlowOpacity * 0.9) :
                             (isAnimatingCardXP ?
-                                StudioUI.accentCyan.opacity(cardGlowOpacity * 0.85) :
+                                StudioUI.brandBlueLight.opacity(cardGlowOpacity * 0.85) :
                                 StudioUI.subtleBorder),
                         lineWidth: (isAnimatingCardXP || isAnimatingCardDecay) ? 1.8 : 1.0
                     )
@@ -505,16 +506,16 @@ public struct UserProfileRoadmapView: View {
                 HStack {
                     HStack(spacing: 6) {
                         Circle()
-                            .fill(StudioUI.accentCyan)
+                            .fill(StudioUI.brandBlueLight)
                             .frame(width: 6, height: 6)
                         Text("FASE \(phase.stageNumber)")
                             .font(.system(size: 10, weight: .black, design: .monospaced))
-                            .foregroundColor(StudioUI.accentCyan)
+                            .foregroundColor(.white)
                     }
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
-                    .background(StudioUI.controlBlackContainer)
-                    .clipShape(Capsule())
+                    .background(Capsule().fill(StudioUI.brandBlueGradient))
+                    .shadow(color: StudioUI.brandBlue.opacity(0.35), radius: 4, x: 0, y: 1)
                     
                     Spacer()
                     
@@ -544,11 +545,11 @@ public struct UserProfileRoadmapView: View {
                     HStack(spacing: 6) {
                         Text("ENTRENAR")
                             .font(.system(size: 10, weight: .black, design: .monospaced))
-                            .foregroundColor(StudioUI.accentCyan)
+                            .foregroundColor(StudioUI.brandBlueLight)
                         
                         Image(systemName: "play.circle.fill")
                             .font(.system(size: 26, weight: .bold))
-                            .foregroundColor(StudioUI.accentCyan)
+                            .foregroundColor(StudioUI.brandBlueLight)
                     }
                 }
                 
@@ -572,9 +573,9 @@ public struct UserProfileRoadmapView: View {
             .clipShape(RoundedRectangle(cornerRadius: 14))
             .overlay(
                 RoundedRectangle(cornerRadius: 14)
-                    .stroke(StudioUI.accentCyan.opacity(0.85), lineWidth: 1.5)
+                    .stroke(StudioUI.brandBlueHorizontalGradient, lineWidth: 1.6)
             )
-            .shadow(color: StudioUI.accentCyan.opacity(0.25), radius: 8, x: 0, y: 2)
+            .shadow(color: StudioUI.brandBlue.opacity(0.35), radius: 10, x: 0, y: 3)
         }
         .buttonStyle(.plain)
     }
@@ -691,46 +692,61 @@ public struct UserProfileRoadmapView: View {
         )
     }
 
-    // MARK: - Row de Fase Bloqueada
-    private func lockedPhaseRow(phase: RoadmapPhase, stageNumber: Int, note: String) -> some View {
-        HStack(alignment: .center, spacing: 12) {
+    // MARK: - Row de Fase Bloqueada (la siguiente fase se resalta con borde azul)
+    private func lockedPhaseRow(phase: RoadmapPhase, stageNumber: Int, note: String, isNextUpcoming: Bool = false) -> some View {
+        let rowShape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+        return HStack(alignment: .center, spacing: 12) {
             ZStack {
                 Circle()
-                    .fill(StudioUI.controlBlackContainer)
+                    .fill(isNextUpcoming ? StudioUI.brandBlue.opacity(0.16) : StudioUI.controlBlackContainer)
                     .frame(width: 32, height: 32)
                     .overlay(
-                        Circle().stroke(StudioUI.subtleBorder.opacity(0.5), lineWidth: 0.8)
+                        Circle().stroke(
+                            isNextUpcoming ? StudioUI.brandBlueLight.opacity(0.85) : StudioUI.subtleBorder.opacity(0.5),
+                            lineWidth: isNextUpcoming ? 1.2 : 0.8
+                        )
                     )
                 Image(systemName: "lock.fill")
                     .font(.system(size: 11, weight: .medium))
-                    .foregroundColor(StudioUI.mutedWhite.opacity(0.4))
+                    .foregroundColor(isNextUpcoming ? StudioUI.brandBlueLight : StudioUI.mutedWhite.opacity(0.4))
             }
             
             VStack(alignment: .leading, spacing: 2) {
                 HStack {
                     Text(displayPhaseTitle(for: phase, stageNumber: stageNumber))
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundColor(StudioUI.mutedWhite)
+                        .font(.system(size: 11, weight: isNextUpcoming ? .bold : .medium))
+                        .foregroundColor(isNextUpcoming ? StudioUI.primaryWhite : StudioUI.mutedWhite)
                         .lineLimit(1)
                     Spacer()
                     Text(phase.concept.uppercased())
                         .font(.system(size: 10, weight: .bold, design: .monospaced))
-                        .foregroundColor(StudioUI.mutedWhite.opacity(0.4))
+                        .foregroundColor(isNextUpcoming ? StudioUI.brandBlueLight : StudioUI.mutedWhite.opacity(0.4))
                 }
                 
                 Text(note)
                     .font(.system(size: 9, weight: .regular))
-                    .foregroundColor(StudioUI.mutedWhite.opacity(0.5))
+                    .foregroundColor(isNextUpcoming ? StudioUI.secondaryWhite : StudioUI.mutedWhite.opacity(0.5))
                     .lineLimit(1)
             }
         }
         .padding(10)
-        .background(StudioUI.controlBlackContainer.opacity(0.3))
-        .cornerRadius(10)
-        .overlay(
-            RoundedRectangle(cornerRadius: 10)
-                .stroke(StudioUI.subtleBorder.opacity(0.3), lineWidth: 0.5)
+        .background(
+            rowShape.fill(
+                isNextUpcoming
+                    ? StudioUI.brandBlue.opacity(0.10)
+                    : StudioUI.controlBlackContainer.opacity(0.3)
+            )
         )
+        .overlay(
+            Group {
+                if isNextUpcoming {
+                    rowShape.stroke(StudioUI.brandBlueHorizontalGradient, lineWidth: 1.3)
+                } else {
+                    rowShape.stroke(StudioUI.subtleBorder.opacity(0.3), lineWidth: 0.5)
+                }
+            }
+        )
+        .shadow(color: isNextUpcoming ? StudioUI.brandBlue.opacity(0.25) : .clear, radius: 8, x: 0, y: 2)
     }
     
     // MARK: - Roadmap de Entrenamiento Lateral (Scroll Continuo con Fase Actual Remarcada)
@@ -1089,7 +1105,15 @@ public struct UserProfileRoadmapView: View {
                                     .buttonStyle(.plain)
                                 } else {
                                     // 🔒 FASE BLOQUEADA: Row estilizado con candado
-                                    lockedPhaseRow(phase: phase, stageNumber: phase.stageNumber, note: note)
+                                    let isNextUpcoming = viewingCycle == currentCycle
+                                        && !isRoadmapCompleted
+                                        && index == activeStageIndex + 1
+                                    lockedPhaseRow(
+                                        phase: phase,
+                                        stageNumber: phase.stageNumber,
+                                        note: note,
+                                        isNextUpcoming: isNextUpcoming
+                                    )
                                 }
                             }
                             .id("phase-\(index)")

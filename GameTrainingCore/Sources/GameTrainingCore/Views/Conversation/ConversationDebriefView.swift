@@ -591,17 +591,26 @@ public struct ConversationDebriefView: View {
             HStack(alignment: .center, spacing: 16) {
                 ZStack {
                     Circle()
+                        .fill(StudioUI.brandBlue.opacity(0.10))
+                        .frame(width: 92, height: 92)
+                    Circle()
                         .stroke(Color.white.opacity(0.08), lineWidth: 9)
                     Circle()
                         .trim(from: 0, to: ringProgress)
                         .stroke(
                             AngularGradient(
-                                colors: [StudioUI.arrianeRose, StudioUI.arrianeViolet, StudioUI.arrianeRose],
+                                colors: [
+                                    StudioUI.brandBlueLight,
+                                    StudioUI.brandBlue,
+                                    StudioUI.brandBlueDeep,
+                                    StudioUI.brandBlueLight
+                                ],
                                 center: .center
                             ),
                             style: StrokeStyle(lineWidth: 9, lineCap: .round)
                         )
                         .rotationEffect(.degrees(-90))
+                        .shadow(color: StudioUI.brandBlue.opacity(0.45), radius: 8, x: 0, y: 0)
                     VStack(spacing: 0) {
                         Text(debrief.gradeText)
                             .font(.system(size: 26, weight: .black, design: .rounded))

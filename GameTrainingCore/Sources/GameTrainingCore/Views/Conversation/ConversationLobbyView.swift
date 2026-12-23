@@ -121,7 +121,11 @@ public struct ConversationLobbyView: View {
                     Image(systemName: "arrow.right")
                         .font(.system(size: 9, weight: .black))
                 }
-                .foregroundColor(StudioUI.primaryWhite)
+                .foregroundColor(.white)
+                .padding(.horizontal, 9)
+                .padding(.vertical, 5)
+                .background(Capsule().fill(StudioUI.brandBlueGradient))
+                .shadow(color: StudioUI.brandBlue.opacity(0.30), radius: 4, x: 0, y: 1)
             }
             .padding(12)
             .frame(maxWidth: .infinity, minHeight: 142, alignment: .topLeading)

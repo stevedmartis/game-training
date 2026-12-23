@@ -24,13 +24,44 @@ public enum StudioUI {
     public static let buttonBorder = Color.white.opacity(0.24)
     public static let selectedBorder = Color.white.opacity(0.85)
     
-    // MARK: - Acentos Semánticos (estándar, mínimos: blanco + estados puntuales)
+    // MARK: - Acentos Semánticos (blanco + estados puntuales)
     /// Acento activo / neutral. En el rediseño monocromático estilo Live Director,
     /// los estados activos y el énfasis se resuelven en gama blanca, no en colores.
     public static let accentCyan = Color(white: 0.92)
     public static let successGreen = Color(red: 0.20, green: 0.78, blue: 0.45)
     public static let recordRed = Color(red: 1.0, green: 0.33, blue: 0.33)
     public static let amberGold = Color(red: 1.0, green: 0.76, blue: 0.30)
+
+    // MARK: - Gradiente azul de marca (acento puntual para anillos, notas y bordes)
+    /// Azul app en tres pasos (cian → azul eléctrico → azul profundo) para
+    /// contraste sobre los contenedores negros sin convertir toda la UI en color.
+    public static let brandBlueLight = Color(red: 0.22, green: 0.80, blue: 1.0)
+    public static let brandBlue = Color(red: 0.16, green: 0.50, blue: 1.0)
+    public static let brandBlueDeep = Color(red: 0.36, green: 0.34, blue: 0.98)
+    public static let brandBlueColors: [Color] = [
+        StudioUI.brandBlueLight,
+        StudioUI.brandBlue,
+        StudioUI.brandBlueDeep
+    ]
+    public static let brandBlueGradient = LinearGradient(
+        colors: StudioUI.brandBlueColors,
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
+    )
+    public static let brandBlueHorizontalGradient = LinearGradient(
+        colors: StudioUI.brandBlueColors,
+        startPoint: .leading,
+        endPoint: .trailing
+    )
+    public static let brandBlueAngularGradient = AngularGradient(
+        colors: [
+            StudioUI.brandBlueLight,
+            StudioUI.brandBlue,
+            StudioUI.brandBlueDeep,
+            StudioUI.brandBlueLight
+        ],
+        center: .center
+    )
 
     // MARK: - Acentos Arriane (Conversación) → neutralizados al estándar
     public static let arrianeRose = Color.white

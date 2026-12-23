@@ -772,9 +772,11 @@ struct AvatarDetailView: View {
                         HStack(spacing: 11) {
                             Text(session.debrief.gradeText)
                                 .font(.system(size: 15, weight: .black, design: .rounded))
-                                .foregroundColor(.black)
+                                .foregroundColor(.white)
                                 .frame(width: 42, height: 42)
-                                .background(Circle().fill(StudioUI.arrianeRose))
+                                .background(Circle().fill(StudioUI.brandBlueGradient))
+                                .overlay(Circle().stroke(Color.white.opacity(0.32), lineWidth: 0.8))
+                                .shadow(color: StudioUI.brandBlue.opacity(0.45), radius: 7, x: 0, y: 2)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("\(session.mode.title) · Nivel \(session.difficulty.rawValue) · \(session.date.formatted(date: .abbreviated, time: .shortened))")
                                     .font(.system(size: 9, weight: .black, design: .monospaced))

@@ -489,7 +489,11 @@ public struct LateralAmbiguoMainView: View {
                     .trim(from: 0.0, to: CGFloat(seconds) / 3.0)
                     .stroke(
                         LinearGradient(
-                            colors: [StudioUI.accentCyan, StudioUI.amberGold],
+                            colors: [
+                                StudioUI.brandBlueLight,
+                                StudioUI.brandBlue,
+                                StudioUI.brandBlueDeep
+                            ],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         ),
@@ -497,6 +501,7 @@ public struct LateralAmbiguoMainView: View {
                     )
                     .rotationEffect(.degrees(-90))
                     .frame(width: 110, height: 110)
+                    .shadow(color: StudioUI.brandBlue.opacity(0.45), radius: 8, x: 0, y: 0)
                     .animation(.easeInOut(duration: 0.35), value: seconds)
                 
                 Text("\(seconds)")
@@ -907,9 +912,13 @@ public struct LateralAmbiguoMainView: View {
                             
                             Spacer()
                             
-                            // Circular Progress Ring para la Nota sobre 10 (con escala cromática según nota)
-                            let ringColor = gradePerformanceColor(for: result.gradeOutOf10)
+                            // Circular Progress Ring para la Nota sobre 10 (gradiente azul de marca)
+                            let passingGrade = result.gradeOutOf10 >= 4.0
+                            let ringTextColor = passingGrade ? StudioUI.brandBlueLight : StudioUI.recordRed
                             ZStack {
+                                Circle()
+                                    .fill((passingGrade ? StudioUI.brandBlue : StudioUI.recordRed).opacity(0.12))
+                                    .frame(width: 68, height: 68)
                                 Circle()
                                     .stroke(StudioUI.controlBlackContainer, lineWidth: 6)
                                     .frame(width: 68, height: 68)
@@ -918,7 +927,9 @@ public struct LateralAmbiguoMainView: View {
                                     .trim(from: 0.0, to: CGFloat(min(result.gradeOutOf10 / 10.0, 1.0)))
                                     .stroke(
                                         LinearGradient(
-                                            colors: [ringColor, ringColor.opacity(0.8)],
+                                            colors: passingGrade
+                                                ? [StudioUI.brandBlueLight, StudioUI.brandBlue, StudioUI.brandBlueDeep]
+                                                : [StudioUI.recordRed, StudioUI.recordRed.opacity(0.8)],
                                             startPoint: .topLeading,
                                             endPoint: .bottomTrailing
                                         ),
@@ -926,12 +937,12 @@ public struct LateralAmbiguoMainView: View {
                                     )
                                     .rotationEffect(.degrees(-90))
                                     .frame(width: 68, height: 68)
-                                    .shadow(color: ringColor.opacity(0.4), radius: 6, x: 0, y: 0)
+                                    .shadow(color: (passingGrade ? StudioUI.brandBlue : StudioUI.recordRed).opacity(0.45), radius: 7, x: 0, y: 0)
                                 
                                 VStack(spacing: 0) {
                                     Text(String(format: "%.1f", result.gradeOutOf10))
                                         .font(.system(size: 16, weight: .black, design: .rounded))
-                                        .foregroundColor(ringColor)
+                                        .foregroundColor(ringTextColor)
                                     Text("/ 10")
                                         .font(.system(size: 8, weight: .bold))
                                         .foregroundColor(StudioUI.mutedWhite)
