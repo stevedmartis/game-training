@@ -583,13 +583,11 @@ public struct UserProfileRoadmapView: View {
     // MARK: - Escala Cromática e Iconografía según Nota sobre 10
     private func phasePerformanceTier(for grade: Double) -> (color: Color, icon: String, statusText: String) {
         if grade >= 7.0 {
-            return (StudioUI.primaryWhite, "checkmark", "Excelente")
-        } else if grade >= 5.0 {
-            return (StudioUI.secondaryWhite, "checkmark", "Muy bien")
+            return (StudioUI.successGreen, "checkmark", "Excelente")
         } else if grade >= 4.0 {
-            return (StudioUI.mutedWhite, "checkmark", "Aprobado")
+            return (Color(red: 0.42, green: 0.72, blue: 1.0), "checkmark", "Aprobado")
         } else {
-            return (StudioUI.recordRed, "arrow.counterclockwise", "Requiere 4.0+")
+            return (StudioUI.recordRed, "xmark", "No superada")
         }
     }
     
@@ -638,7 +636,7 @@ public struct UserProfileRoadmapView: View {
                                 .foregroundColor(StudioUI.mutedWhite)
                             Text(String(format: "%.1f", r.gradeOutOf10))
                                 .font(.system(size: 10, weight: .black))
-                                .foregroundColor(tier.color)
+                                .foregroundColor(StudioUI.primaryWhite)
                         }
                         
                         if r.gradeOutOf10 < 4.0 {
@@ -667,7 +665,7 @@ public struct UserProfileRoadmapView: View {
         .cornerRadius(10)
         .overlay(
             RoundedRectangle(cornerRadius: 10)
-                .stroke(round?.gradeOutOf10 ?? 5.0 < 4.0 ? tier.color.opacity(0.4) : StudioUI.subtleBorder.opacity(0.7), lineWidth: 0.8)
+                .stroke(StudioUI.subtleBorder.opacity(0.7), lineWidth: 0.8)
         )
     }
     
@@ -692,61 +690,46 @@ public struct UserProfileRoadmapView: View {
         )
     }
 
-    // MARK: - Row de Fase Bloqueada (la siguiente fase se resalta con borde azul)
-    private func lockedPhaseRow(phase: RoadmapPhase, stageNumber: Int, note: String, isNextUpcoming: Bool = false) -> some View {
-        let rowShape = RoundedRectangle(cornerRadius: 10, style: .continuous)
-        return HStack(alignment: .center, spacing: 12) {
+    // MARK: - Row de Fase Bloqueada (disabled, en gris como el resto de pendientes)
+    private func lockedPhaseRow(phase: RoadmapPhase, stageNumber: Int, note: String) -> some View {
+        HStack(alignment: .center, spacing: 12) {
             ZStack {
                 Circle()
-                    .fill(isNextUpcoming ? StudioUI.brandBlue.opacity(0.16) : StudioUI.controlBlackContainer)
+                    .fill(StudioUI.controlBlackContainer)
                     .frame(width: 32, height: 32)
                     .overlay(
-                        Circle().stroke(
-                            isNextUpcoming ? StudioUI.brandBlueLight.opacity(0.85) : StudioUI.subtleBorder.opacity(0.5),
-                            lineWidth: isNextUpcoming ? 1.2 : 0.8
-                        )
+                        Circle().stroke(StudioUI.subtleBorder.opacity(0.5), lineWidth: 0.8)
                     )
                 Image(systemName: "lock.fill")
                     .font(.system(size: 11, weight: .medium))
-                    .foregroundColor(isNextUpcoming ? StudioUI.brandBlueLight : StudioUI.mutedWhite.opacity(0.4))
+                    .foregroundColor(StudioUI.mutedWhite.opacity(0.4))
             }
             
             VStack(alignment: .leading, spacing: 2) {
                 HStack {
                     Text(displayPhaseTitle(for: phase, stageNumber: stageNumber))
-                        .font(.system(size: 11, weight: isNextUpcoming ? .bold : .medium))
-                        .foregroundColor(isNextUpcoming ? StudioUI.primaryWhite : StudioUI.mutedWhite)
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundColor(StudioUI.mutedWhite)
                         .lineLimit(1)
                     Spacer()
                     Text(phase.concept.uppercased())
                         .font(.system(size: 10, weight: .bold, design: .monospaced))
-                        .foregroundColor(isNextUpcoming ? StudioUI.brandBlueLight : StudioUI.mutedWhite.opacity(0.4))
+                        .foregroundColor(StudioUI.mutedWhite.opacity(0.4))
                 }
                 
                 Text(note)
                     .font(.system(size: 9, weight: .regular))
-                    .foregroundColor(isNextUpcoming ? StudioUI.secondaryWhite : StudioUI.mutedWhite.opacity(0.5))
+                    .foregroundColor(StudioUI.mutedWhite.opacity(0.5))
                     .lineLimit(1)
             }
         }
         .padding(10)
-        .background(
-            rowShape.fill(
-                isNextUpcoming
-                    ? StudioUI.brandBlue.opacity(0.10)
-                    : StudioUI.controlBlackContainer.opacity(0.3)
-            )
-        )
+        .background(StudioUI.controlBlackContainer.opacity(0.3))
+        .cornerRadius(10)
         .overlay(
-            Group {
-                if isNextUpcoming {
-                    rowShape.stroke(StudioUI.brandBlueHorizontalGradient, lineWidth: 1.3)
-                } else {
-                    rowShape.stroke(StudioUI.subtleBorder.opacity(0.3), lineWidth: 0.5)
-                }
-            }
+            RoundedRectangle(cornerRadius: 10)
+                .stroke(StudioUI.subtleBorder.opacity(0.3), lineWidth: 0.5)
         )
-        .shadow(color: isNextUpcoming ? StudioUI.brandBlue.opacity(0.25) : .clear, radius: 8, x: 0, y: 2)
     }
     
     // MARK: - Roadmap de Entrenamiento Lateral (Scroll Continuo con Fase Actual Remarcada)
@@ -1105,15 +1088,7 @@ public struct UserProfileRoadmapView: View {
                                     .buttonStyle(.plain)
                                 } else {
                                     // 🔒 FASE BLOQUEADA: Row estilizado con candado
-                                    let isNextUpcoming = viewingCycle == currentCycle
-                                        && !isRoadmapCompleted
-                                        && index == activeStageIndex + 1
-                                    lockedPhaseRow(
-                                        phase: phase,
-                                        stageNumber: phase.stageNumber,
-                                        note: note,
-                                        isNextUpcoming: isNextUpcoming
-                                    )
+                                    lockedPhaseRow(phase: phase, stageNumber: phase.stageNumber, note: note)
                                 }
                             }
                             .id("phase-\(index)")
