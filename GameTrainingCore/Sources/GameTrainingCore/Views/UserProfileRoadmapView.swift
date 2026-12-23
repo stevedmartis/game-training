@@ -260,6 +260,19 @@ public struct UserProfileRoadmapView: View {
                 animatedProgress = currentRank.progress
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .globalCognitiveProfileDidUpdate)) { _ in
+            syncGlobalCognitiveProfileFromStorage()
+        }
+    }
+    
+    /// Refleja en pantalla el diagnóstico cognitivo recién guardado (por ejemplo,
+    /// cuando termina en segundo plano la generación IA tras una fase).
+    private func syncGlobalCognitiveProfileFromStorage() {
+        guard let savedProfile = GameStorageService.shared.loadGlobalCognitiveProfile(),
+              !savedProfile.realWorldImpact.isEmpty,
+              !savedProfile.nextStep.isEmpty else { return }
+        globalProfile = savedProfile
+        globalCognitiveDiagnosis = savedProfile.detailedAnalysis
     }
     
     // MARK: - Circular Progress de Rango Central (Toca para ver detalles y diagnóstico)

@@ -93,6 +93,9 @@ public final class GameStorageService: @unchecked Sendable {
         if let data = try? JSONEncoder().encode(profile) {
             defaults.set(data, forKey: globalCognitiveProfileKey)
             GameLogger.state("🧠 Perfil Cognitivo Global guardado: '\(profile.title)'")
+            DispatchQueue.main.async {
+                NotificationCenter.default.post(name: .globalCognitiveProfileDidUpdate, object: nil)
+            }
         }
     }
     
@@ -519,4 +522,10 @@ public final class GameStorageService: @unchecked Sendable {
     public func saveNotificationsEnabled(_ enabled: Bool) {
         defaults.set(enabled, forKey: notificationsEnabledKey)
     }
+}
+
+public extension Notification.Name {
+    /// Se emite cuando se guarda un nuevo perfil cognitivo global (por ejemplo,
+    /// al terminar una fase de Gaming Training y completarse el diagnóstico IA).
+    static let globalCognitiveProfileDidUpdate = Notification.Name("game_training_global_cognitive_profile_did_update")
 }
