@@ -350,7 +350,7 @@ public final class ArrianeAIService: @unchecked Sendable {
         - "response": texto literal del usuario que responde a ese reto, o null si no hubo respuesta.
         - "verdict": exactamente uno de "superado", "aceptable", "titubeo", "sinRespuesta".
         - "note": por qué lo calificas así y qué habría funcionado mejor (1 o 2 frases, concreto). Si el veredicto es "titubeo" o "sinRespuesta", sé más enfático y directo: señala el error concreto y cómo corregirlo; si es "superado" o "aceptable", reconoce brevemente qué funcionó.
-        - "suggestedResponse": SIEMPRE obligatorio, incluso en retos superados. Es un ejemplo de respuesta asertiva, breve (máximo 18 palabras), con juego o humor, sin pedir aprobación y sin sonar a manual. Debe responder al tema concreto de la pregunta (baile, café, trabajo, outfit, miedo...), no una plantilla genérica. Si el usuario no respondió, es la respuesta que podría haber usado.
+        - "suggestedResponse": SIEMPRE obligatorio, incluso en retos superados. Es un ejemplo claramente mejor que la respuesta del usuario, breve (máximo 18 palabras), asertivo y con juego o humor, sin pedir aprobación y sin sonar a manual. Debe responder al tema exacto del reto y partir de lo que dijo el usuario: si su respuesta fue "aceptable", mejórala con una suposición, pullita o pregunta con picardía (nunca una versión plana ni un consejo); si fue "titubeo" o "sinRespuesta", corrige la falla concreta y da una salida natural. Debe continuar el tema concreto de la pregunta (etiqueta, baile, café, trabajo, outfit, miedo...), nunca una plantilla genérica ni un detalle de ropa/escena si ese no es el tema. Si el usuario no respondió, es la respuesta que podría haber usado.
         - No repitas la misma "suggestedResponse" en varios retos o turnos: cada una debe sonar a una persona real y distinta. Prohibidas fórmulas de coach como "Me gusta por dónde vas", "Me gusta cómo lo planteas", "Sigue por ahí" o "Diseño cosas y entreno conversaciones".
 
         IMPORTANTE: si la conversación termina con una pregunta o invitación de \(avatar.name) que el usuario no alcanzó a contestar (porque cortó la llamada), inclúyela como un reto con verdict "sinRespuesta", response null y una suggestedResponse. Ese cierre sin respuesta debe reflejarse también en la nota global y en "improvements".
@@ -364,18 +364,20 @@ public final class ArrianeAIService: @unchecked Sendable {
         - "openerSuggestion": ejemplo de abridor mejor (máximo 18 palabras) si no fue "solida"; null si fue "solida".
         - "secondOpener": segundo mensaje literal del USUARIO, o null si no hubo.
         - "secondOpenerVerdict": "solida", "correcta", "mejorable" o null.
-        - "secondOpenerNote": 1 o 2 frases concretas, o null.
-        - "secondOpenerSuggestion": ejemplo de seguimiento mejor (máximo 18 palabras) si no fue "solida"; null si fue "solida" o no hubo segundo.
+        - "secondOpenerNote": 1 o 2 frases concretas EN CONTEXTO, o null: menciona qué acaba de decir \(avatar.name) antes de ese segundo mensaje y si el usuario retomó ese tema con juego, lo desaprovechó o respondió con una pregunta de entrevista desconectada. Nada de valoraciones genéricas.
+        - "secondOpenerSuggestion": ejemplo de seguimiento mejor (máximo 18 palabras) si no fue "solida"; null si fue "solida" o no hubo segundo. Debe continuar el tema exacto que acaba de plantear \(avatar.name) (o el ángulo que abrió el usuario) con una suposición, pullita o pregunta juguetona; nunca cambies a otro tema ni hables de ropa/escena si no viene al caso.
         Criterios del ABRIDOR (primer mensaje):
         - "solida": arranca con humor, juego, una observación situacional (lugar, momento o algo compartido), una premisa absurda o creativa, una apuesta o una pullita pícara; tiene gancho y da ganas de responder. Valóralo MUCHO: reconoce explícitamente si es gracioso, divertido, creativo o situacional, incluso si es muy breve.
         - "correcta": hay algo de tema o pregunta, pero es plano o genérico.
         - "mejorable": saludo o presentación genérica ("Hola, ¿qué tal?", "Me llamo..."), interrogatorio de dos o más preguntas seguidas, explicación larga o búsqueda de aprobación.
         - Ejemplos: "¿Siempre miras así a la gente o hoy estoy inspirado?" → solida (situacional y pícaro). "Vengo a entregar mi currículum para el puesto de persona interesante, ¿me aceptas?" → solida (absurdo y creativo). "Hola, me llamo Dani, ¿y tú?" → mejorable (presentación genérica).
         Criterios del SEGUNDO ABRIDOR (segundo mensaje, ya en respuesta a \(avatar.name)):
+        - Evalúalo SIEMPRE en contexto con lo que \(avatar.name) acaba de decir justo antes. Retomar ese tema con juego cuenta a favor; ignorarlo con una pregunta genérica de entrevista es como máximo "correcta".
         - "solida": el seguimiento quita validación (no se justifica ni busca aprobación), es algo ambiguo o con juego (suposición, pullita, exageración, humor) y crea conversación en vez de interrogarla.
-        - "correcta": sigue la charla con una pregunta o comentario útil, aunque plano o en modo entrevista.
+        - "correcta": sigue la charla con una pregunta o comentario útil, aunque plano, en modo entrevista o desconectado de lo que decía \(avatar.name).
         - "mejorable": busca aprobación, se disculpa o explica de más, encadena dos preguntas (interrogatorio), o responde con una o dos palabras ("Sí", "No", "Jaja") sin gancho.
         - Ejemplos: "¿Y tú qué estudias?" → correcta (plana, modo entrevista). "Apuesto a que eres de las que discute hasta con el GPS. ¿Acierto?" → solida (suposición con juego). "Perdón, es que no sé, depende del día" → mejorable (validación). "Sí." → mejorable (no crea conversación).
+        - Ejemplo contextual: \(avatar.name): "Descifrar esta etiqueta es todo un trabajo." → Usuario: "Mientras no tenga el sello de alto, en azúcares, vas a estar bien." → "correcta" (retoma el tema con soltura, pero plano); seguimiento mejor: "¿Sello de alto en azúcares? Entonces la etiqueta es más peligrosa que yo. ¿Me la descifras o la descifro yo?".
         Si el usuario solo envió un mensaje, "secondOpener" y sus campos van null. Si no envió ninguno, "openerEvaluation" va null.
 
         ABRIDORES SUGERIDOS PARA LA PRÓXIMA SESIÓN (OBLIGATORIO)
@@ -561,13 +563,19 @@ public final class ArrianeAIService: @unchecked Sendable {
                 let fallbackNote = defaultTestNote(for: verdict)
                 let note = cleanShortText(aiTest.note, fallback: fallbackNote, maxLength: 300) ?? fallbackNote
                 let suggested = cleanShortText(aiTest.suggestedResponse, fallback: "", maxLength: 280)
+                    .flatMap { candidate in
+                        ConversationContext.isContextual(
+                            candidate,
+                            references: [question, response]
+                        ) ? candidate : nil
+                    }
                 let fallbackSuggestion = ConversationResponseCoach.suggestion(for: question, userResponse: response, verdict: verdict)
                 return ConversationTestEvent(
                     question: question,
                     response: response,
                     verdict: verdict,
                     note: note,
-                    suggestedResponse: (suggested?.isEmpty == false ? suggested : nil) ?? fallbackSuggestion
+                    suggestedResponse: suggested ?? fallbackSuggestion
                 )
             }
             // La IA tampoco puede inventar un cierre "sinRespuesta": si aceptó el avance
@@ -729,10 +737,26 @@ public final class ArrianeAIService: @unchecked Sendable {
             let fallbackNote = local.secondOpenerNote ?? ""
             secondNote = cleanShortText(ai.secondOpenerNote, fallback: fallbackNote, maxLength: 300) ?? fallbackNote
             let aiSuggestion = cleanShortText(ai.secondOpenerSuggestion, fallback: "", maxLength: 280)
+                .flatMap { candidate in
+                    ConversationContext.isContextual(
+                        candidate,
+                        references: [localSecond]
+                    ) ? candidate : nil
+                }
             if verdict == .solida {
-                secondSuggestion = (aiSuggestion?.isEmpty == false) ? aiSuggestion : nil
+                secondSuggestion = nil
+            } else if let aiSuggestion {
+                secondSuggestion = aiSuggestion
+            } else if let localSuggestion = local.secondOpenerSuggestion {
+                secondSuggestion = localSuggestion
             } else {
-                secondSuggestion = (aiSuggestion?.isEmpty == false) ? aiSuggestion : local.secondOpenerSuggestion
+                // La IA puede bajar a "mejorable" lo que el local vio sólido: se
+                // construye un seguimiento contextual en vez de dejar la sugerencia vacía.
+                secondSuggestion = ConversationResponseCoach.followUpSuggestion(
+                    prompt: localSecond,
+                    userResponse: localSecond,
+                    verdict: verdict
+                )
             }
         }
 

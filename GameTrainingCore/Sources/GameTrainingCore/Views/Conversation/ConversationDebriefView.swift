@@ -73,7 +73,10 @@ public struct ConversationDebriefView: View {
 
     private func suggestion(for test: ConversationTestEvent) -> String {
         let existing = (test.suggestedResponse ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        if !existing.isEmpty { return existing }
+        if !existing.isEmpty,
+           ConversationContext.isContextual(existing, references: [test.question, test.response]) {
+            return existing
+        }
         return ConversationResponseCoach.suggestion(for: test.question, userResponse: test.response, verdict: test.verdict, avatar: avatarProfile)
     }
 
@@ -238,7 +241,7 @@ public struct ConversationDebriefView: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
                     sectionHeader(
-                        title: outcome.advanced ? "NIVEL SUPERADO" : "HISTORIA CON ARRIANE",
+                        title: outcome.advanced ? "NIVEL SUPERADO" : "HISTORIA CON \(avatarProfile.name.uppercased())",
                         icon: outcome.advanced ? "checkmark.seal.fill" : "book.closed.fill"
                     )
                     Spacer()
@@ -761,7 +764,7 @@ public struct ConversationDebriefView: View {
                 }
             }
 
-            Text("Son los momentos de mayor tensión de la charla (provocaciones, preguntas con doble fondo o evasivas). Toca el botón de información de cada reto para ver el detalle y una respuesta ejemplo. La conversación completa se evalúa turno a turno más abajo.")
+            Text("Son los momentos de mayor tensión de la charla (provocaciones, preguntas con doble fondo o evasivas). Cada reto incluye un análisis y una respuesta ejemplo claramente mejor que la tuya; toca la información de cada uno para ver el detalle. La conversación completa se evalúa turno a turno más abajo.")
                 .font(.system(size: 11, weight: .medium, design: .rounded))
                 .foregroundColor(StudioUI.mutedWhite)
                 .fixedSize(horizontal: false, vertical: true)
@@ -784,6 +787,7 @@ public struct ConversationDebriefView: View {
     private func testCard(_ test: ConversationTestEvent) -> some View {
         let tint = verdictColor(test.verdict)
         let isWeak = test.verdict == .titubeo || test.verdict == .sinRespuesta
+        let showsImprovedExample = test.verdict != .superado
         let suggestion = suggestion(for: test)
         let hasSuggestion = !suggestion.isEmpty
 
@@ -823,7 +827,7 @@ public struct ConversationDebriefView: View {
                 .accessibilityLabel("Ver detalle y respuesta ejemplo del reto")
             }
 
-            speechRow(label: "ARRIANE", text: test.question, tint: StudioUI.arrianeRose)
+            speechRow(label: avatarProfile.name.uppercased(), text: test.question, tint: StudioUI.arrianeRose)
 
             if let response = test.response, !response.isEmpty {
                 speechRow(label: "TÚ", text: response, tint: StudioUI.accentCyan)
@@ -858,12 +862,12 @@ public struct ConversationDebriefView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(tint.opacity(isWeak ? 0.13 : 0.09)))
 
-            if isWeak, hasSuggestion {
+            if showsImprovedExample, hasSuggestion {
                 VStack(alignment: .leading, spacing: 5) {
                     HStack(spacing: 5) {
                         Image(systemName: "lightbulb.fill")
                             .font(.system(size: 10, weight: .bold))
-                        Text("RESPUESTA QUE SÍ FUNCIONA")
+                        Text(isWeak ? "RESPUESTA QUE SÍ FUNCIONA" : "RESPUESTA EJEMPLO CLARAMENTE MEJOR")
                             .font(.system(size: 9, weight: .black, design: .monospaced))
                             .tracking(0.8)
                     }
@@ -1291,7 +1295,7 @@ public struct ConversationDebriefView: View {
     private func transcriptMessageRow(_ message: ConversationMessage) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 5) {
-                Text(message.speaker == .user ? "TÚ" : "ARRIANE")
+                Text(message.speaker == .user ? "TÚ" : avatarProfile.name.uppercased())
                     .font(.system(size: 9, weight: .black, design: .monospaced))
                     .foregroundColor(message.speaker == .user ? StudioUI.accentCyan : StudioUI.arrianeRose)
                 Text("· \(message.date.formatted(date: .omitted, time: .shortened))")
@@ -1659,7 +1663,10 @@ private struct TestDetailSheet: View {
 
     private var suggestion: String {
         let existing = (test.suggestedResponse ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        if !existing.isEmpty { return existing }
+        if !existing.isEmpty,
+           ConversationContext.isContextual(existing, references: [test.question, test.response]) {
+            return existing
+        }
         return ConversationResponseCoach.suggestion(for: test.question, userResponse: test.response, verdict: test.verdict)
     }
 
@@ -1710,7 +1717,10 @@ private struct TestDetailSheet: View {
                     )
 
                     if !suggestion.isEmpty {
-                        DebriefSuggestionBlock(title: "RESPUESTA EJEMPLO", suggestion: suggestion)
+                        DebriefSuggestionBlock(
+                            title: test.verdict == .superado ? "RESPUESTA ALTERNATIVA" : "RESPUESTA EJEMPLO CLARAMENTE MEJOR",
+                            suggestion: suggestion
+                        )
                     }
 
                     VStack(alignment: .leading, spacing: 7) {

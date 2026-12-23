@@ -647,6 +647,68 @@ final class ArrianeLocalBrainTests: XCTestCase {
         }
     }
 
+    func testAcceptableChallengeGetsClearlyBetterContextualExampleInsteadOfScene() {
+        let avatar = AvatarProfile(
+            id: "camila-nutricion",
+            name: "Camila",
+            age: 21,
+            occupation: "Estudiante de Nutrición",
+            personality: "Curiosa, práctica y con un punto de ironía.",
+            contextTitle: "Gimnasio",
+            location: "un gimnasio",
+            activity: "leyendo la etiqueta de una bebida isotónica",
+            outfit: "una camiseta de tirantes negra y leggings grises",
+            situation: "Está leyendo la etiqueta de una bebida y ha levantado la vista al verte pasar.",
+            sampleOpeners: ["¿Qué le falta a esa etiqueta para convencerte?"]
+        )
+        let question = "¿Qué le falta a esa etiqueta para convencerte?"
+        let response = "Depende de los ingredientes, pero mientras no tenga el sello de alto en azúcares creo que me quedo tranquilo."
+        let acceptable = ConversationResponseCoach.suggestion(
+            for: question,
+            userResponse: response,
+            verdict: .aceptable,
+            avatar: avatar
+        )
+        let weak = ConversationResponseCoach.suggestion(
+            for: question,
+            userResponse: "Perdón, es que no sé, depende del día.",
+            verdict: .titubeo,
+            avatar: avatar
+        )
+        for suggestion in [acceptable, weak] {
+            let folded = ConversationHeuristics.fold(suggestion)
+            XCTAssertFalse(suggestion.isEmpty)
+            XCTAssertTrue(suggestion.contains("?"))
+            XCTAssertNotEqual(suggestion, response)
+            XCTAssertTrue(
+                folded.contains("etiqueta") || folded.contains("azucar") || folded.contains("sello"),
+                "La sugerencia debe responder al tema del reto: \(suggestion)"
+            )
+            for term in ["camiseta", "leggings", "outfit", "ropa"] {
+                XCTAssertFalse(folded.contains(term), "El reto no debe resolverse con ropa/escena: \(suggestion)")
+            }
+        }
+
+        let debrief = LocalConversationDebriefer.debrief(
+            messages: [
+                ConversationMessage(speaker: .arriane, text: question),
+                ConversationMessage(speaker: .user, text: response)
+            ],
+            mode: .presion,
+            difficulty: .calida,
+            durationSeconds: 60,
+            avatar: avatar
+        )
+        let test = debrief.tests.first { $0.question == question }
+        XCTAssertEqual(test?.verdict, .aceptable)
+        let stored = test?.suggestedResponse ?? ""
+        let foldedStored = ConversationHeuristics.fold(stored)
+        XCTAssertFalse(stored.isEmpty)
+        XCTAssertNotEqual(stored, response)
+        XCTAssertTrue(foldedStored.contains("etiqueta") || foldedStored.contains("azucar") || foldedStored.contains("sello"))
+        XCTAssertFalse(foldedStored.contains("camiseta") || foldedStored.contains("leggings"))
+    }
+
     func testFarewellDoesNotCreateFalseUnansweredChallenge() {
         let debrief = LocalConversationDebriefer.debrief(
             messages: messages([
@@ -4174,6 +4236,54 @@ final class ConversationOpenerEvaluationTests: XCTestCase {
         XCTAssertTrue(flat?.secondOpenerNote?.contains("una o dos palabras") ?? false)
     }
 
+    func testSecondOpenerEvaluationAndSuggestionUsePreviousAvatarMessageInContext() {
+        let evaluation = debrief([
+            (.arriane, "Hola."),
+            (.user, "Hola, ¿qué tal?"),
+            (.arriane, "Descifrar esta etiqueta es todo un trabajo."),
+            (.user, "Mientras no tenga el sello de alto, en azúcares, vas a estar bien.")
+        ]).openerEvaluation
+        XCTAssertEqual(evaluation?.secondOpenerVerdict, .correcta)
+        let note = (evaluation?.secondOpenerNote ?? "").lowercased()
+        XCTAssertTrue(note.contains("etiqueta") || note.contains("azúcares") || note.contains("sello"))
+        XCTAssertTrue(note.contains("plano") || note.contains("retomaste"))
+        let suggestion = evaluation?.secondOpenerSuggestion ?? ""
+        let folded = ConversationHeuristics.fold(suggestion)
+        XCTAssertFalse(suggestion.isEmpty)
+        XCTAssertTrue(suggestion.contains("?"))
+        XCTAssertTrue(folded.contains("etiqueta") || folded.contains("azucar") || folded.contains("sello"))
+        for term in ["camiseta", "leggings", "outfit", "ropa"] {
+            XCTAssertFalse(folded.contains(term), "El seguimiento no debe irse a la ropa: \(suggestion)")
+        }
+    }
+
+    func testSecondOpenerSuggestionDependsOnVerdictAndKeepsExchangeContext() {
+        let correcta = debrief([
+            (.arriane, "Hola."),
+            (.user, "Hola, ¿qué tal?"),
+            (.arriane, "Descifrar esta etiqueta es todo un trabajo."),
+            (.user, "Mientras no tenga el sello de alto, en azúcares, vas a estar bien.")
+        ]).openerEvaluation
+        let mejorable = debrief([
+            (.arriane, "Hola."),
+            (.user, "Hola, ¿qué tal?"),
+            (.arriane, "Descifrar esta etiqueta es todo un trabajo."),
+            (.user, "Perdón, es que no sé, quizá depende del día.")
+        ]).openerEvaluation
+        XCTAssertEqual(correcta?.secondOpenerVerdict, .correcta)
+        XCTAssertEqual(mejorable?.secondOpenerVerdict, .mejorable)
+        let strongSuggestion = correcta?.secondOpenerSuggestion ?? ""
+        let weakSuggestion = mejorable?.secondOpenerSuggestion ?? ""
+        XCTAssertFalse(strongSuggestion.isEmpty)
+        XCTAssertFalse(weakSuggestion.isEmpty)
+        XCTAssertNotEqual(strongSuggestion, weakSuggestion)
+        for suggestion in [strongSuggestion, weakSuggestion] {
+            let folded = ConversationHeuristics.fold(suggestion)
+            XCTAssertTrue(folded.contains("etiqueta") || folded.contains("azucar") || folded.contains("sello"))
+            XCTAssertFalse(folded.contains("camiseta") || folded.contains("leggings"))
+        }
+    }
+
     func testOpenerEvaluationIsNilWithoutUserMessagesAndMissingSecondWithoutSecondTurn() {
         let empty = debrief([
             (.arriane, "Hola, ¿qué tal?")
@@ -4214,6 +4324,9 @@ final class ConversationOpenerEvaluationTests: XCTestCase {
         XCTAssertTrue(prompt.contains("secondOpenerVerdict"))
         XCTAssertTrue(prompt.contains("GPS"))
         XCTAssertTrue(prompt.contains("modo entrevista"))
+        XCTAssertTrue(prompt.contains("EN CONTEXTO"))
+        XCTAssertTrue(prompt.contains("etiqueta"))
+        XCTAssertTrue(prompt.contains("claramente mejor"))
     }
 
     func testParseDebriefMergesAIOpenerEvaluationAndNeverInventsTurnTexts() throws {
@@ -4264,7 +4377,7 @@ final class ConversationOpenerEvaluationTests: XCTestCase {
             "secondOpener": "Otro texto inventado",
             "secondOpenerVerdict": "mejorable",
             "secondOpenerNote": "La IA pide más juego en el seguimiento.",
-            "secondOpenerSuggestion": "Apuesto a que discutes hasta con el GPS."
+            "secondOpenerSuggestion": "Apuesto a que estudias algo que no pega con tu cara. ¿Acierto?"
           },
         """)
         let debrief = try XCTUnwrap(service.parseDebrief(withAI, local: local))
@@ -4278,7 +4391,26 @@ final class ConversationOpenerEvaluationTests: XCTestCase {
         XCTAssertEqual(opener.openerSuggestion, "Prueba con algo situacional.")
         XCTAssertEqual(opener.secondOpenerVerdict, .mejorable)
         XCTAssertEqual(opener.secondOpenerNote, "La IA pide más juego en el seguimiento.")
-        XCTAssertEqual(opener.secondOpenerSuggestion, "Apuesto a que discutes hasta con el GPS.")
+        XCTAssertEqual(opener.secondOpenerSuggestion, "Apuesto a que estudias algo que no pega con tu cara. ¿Acierto?")
+
+        // Si la IA se va a un detalle ajeno (ropa/escena), se usa el seguimiento contextual local.
+        let offTopic = raw(openerJSON: """
+        "openerEvaluation": {
+            "opener": "Texto inventado por la IA",
+            "openerVerdict": "correcta",
+            "openerNote": "La IA valora el abridor con un poco de chispa.",
+            "openerSuggestion": "Prueba con algo situacional.",
+            "secondOpener": "Otro texto inventado",
+            "secondOpenerVerdict": "mejorable",
+            "secondOpenerNote": "La IA pide más juego en el seguimiento.",
+            "secondOpenerSuggestion": "Eso de la camiseta de tirantes negra tiene una historia. ¿Me la cuentas?"
+          },
+        """)
+        let offTopicDebrief = try XCTUnwrap(service.parseDebrief(offTopic, local: local))
+        let fallbackSuggestion = try XCTUnwrap(offTopicDebrief.openerEvaluation?.secondOpenerSuggestion)
+        XCTAssertEqual(fallbackSuggestion, local.openerEvaluation?.secondOpenerSuggestion)
+        XCTAssertTrue(fallbackSuggestion.lowercased().contains("estudias"))
+        XCTAssertFalse(fallbackSuggestion.lowercased().contains("camiseta"))
 
         // Si la IA no devuelve openerEvaluation, se conserva la evaluación local.
         let withoutAI = try XCTUnwrap(service.parseDebrief(raw(openerJSON: ""), local: local))
@@ -4295,6 +4427,59 @@ final class ConversationOpenerEvaluationTests: XCTestCase {
         XCTAssertEqual(singleParsed.openerEvaluation?.secondOpener, nil)
         XCTAssertNil(singleParsed.openerEvaluation?.secondOpenerVerdict)
         XCTAssertNil(singleParsed.openerEvaluation?.secondOpenerNote)
+    }
+
+    func testParseDebriefRejectsOffTopicAIChallengeExampleAndUsesContextualOne() throws {
+        let service = ArrianeAIService(apiKeyProvider: { "" })
+        let question = "¿Qué le falta a esa etiqueta para convencerte?"
+        let response = "Depende de los ingredientes, pero mientras no tenga el sello de alto en azúcares creo que me quedo tranquilo."
+        let transcript = [
+            ConversationMessage(speaker: .arriane, text: question),
+            ConversationMessage(speaker: .user, text: response)
+        ]
+        let local = LocalConversationDebriefer.debrief(
+            messages: transcript,
+            mode: .presion,
+            difficulty: .calida,
+            durationSeconds: 60
+        )
+        let raw = """
+        {
+          "scoreOutOf100": 70,
+          "headline": "Buen pulso",
+          "summary": "Resumen.",
+          "skills": [
+            {"key": "presencia", "score": 4.0, "note": "Bien"},
+            {"key": "retos", "score": 3.0, "note": "Bien"},
+            {"key": "validacion", "score": 4.0, "note": "Bien"},
+            {"key": "humor", "score": 4.0, "note": "Bien"},
+            {"key": "fluidez", "score": 4.0, "note": "Bien"},
+            {"key": "escucha", "score": 4.0, "note": "Bien"}
+          ],
+          "tests": [
+            {"question": "\(question)", "response": "\(response)", "verdict": "aceptable", "note": "Correcto pero plano.", "suggestedResponse": "Eso de la camiseta de tirantes negra tiene una historia. ¿Me la cuentas?"}
+          ],
+          "turnEvaluations": [],
+          "strengths": ["Juego", "Calma"],
+          "improvements": ["Sé más directo", "Acorta"],
+          "exercise": "Practica.",
+          "strongestLine": null
+        }
+        """
+        let debrief = try XCTUnwrap(service.parseDebrief(raw, local: local))
+        let test = try XCTUnwrap(debrief.tests.first)
+        // La IA sigue mandando en veredicto y nota, pero un ejemplo de ropa ajeno al
+        // reto se sustituye por uno contextual del tema real.
+        XCTAssertEqual(test.verdict, .aceptable)
+        XCTAssertEqual(test.note, "Correcto pero plano.")
+        let suggestion = test.suggestedResponse ?? ""
+        let folded = ConversationHeuristics.fold(suggestion)
+        XCTAssertFalse(suggestion.isEmpty)
+        XCTAssertNotEqual(suggestion, "Eso de la camiseta de tirantes negra tiene una historia. ¿Me la cuentas?")
+        XCTAssertTrue(folded.contains("etiqueta") || folded.contains("azucar") || folded.contains("sello"))
+        for term in ["camiseta", "leggings", "tirantes"] {
+            XCTAssertFalse(folded.contains(term), "No debe hablar de ropa: \(suggestion)")
+        }
     }
 
     func testExporterIncludesOpenerSectionWithSecondOpener() {

@@ -620,6 +620,269 @@ public enum ArrianeLocalBrain {
     ]
 }
 
+// MARK: - Contexto de la conversación para sugerencias
+
+/// Extrae el ancla temática del intercambio (lo que acaba de decir el avatar y lo
+/// que respondió el usuario) para que las sugerencias de seguimiento y de retos
+/// continúen esa conversación concreta en vez de tirar de un ejemplo de escena.
+enum ConversationContext {
+    private static let stopwords: Set<String> = [
+        "hola", "buenas", "buenos", "tardes", "noches", "gracias", "favor", "verdad",
+        "cierto", "claro", "quizas", "depende", "supongo", "perdon", "disculpa",
+        "disculpas", "siento", "gusto", "mucho", "mucha", "muchos", "muchas",
+        "encantada", "encantado", "placer", "llamo", "nombre", "sobre", "entre",
+        "hasta", "desde", "contra", "segun", "durante", "porque", "aunque", "sino",
+        "para", "pero", "como", "cuando", "donde", "quien", "cual", "cuanto",
+        "cuanta", "cuantos", "cuantas", "todo", "toda", "todos", "todas", "esto",
+        "esta", "este", "estos", "estas", "eso", "esa", "ese", "esos", "esas",
+        "aqui", "alli", "ahi", "ahora", "hoy", "ayer", "manana", "siempre", "nunca",
+        "tambien", "tampoco", "entonces", "mientras", "despues", "antes", "ademas",
+        "asi", "alla", "aca", "muy", "poco", "poca", "pocos", "pocas", "mas",
+        "menos", "bien", "mal", "mejor", "peor", "solo", "sola", "solos", "solas",
+        "algo", "nada", "alguien", "nadie", "soy", "eres", "somos", "son", "estoy",
+        "estas", "estamos", "estan", "estaba", "estabas", "estabamos", "estaban",
+        "tengo", "tienes", "tiene", "tenemos", "tienen", "tenga", "tengas",
+        "hago", "haces", "hace", "hacemos", "hacen", "digo", "dices", "dice",
+        "decimos", "dicen", "quiero", "quieres", "quiere", "queremos", "quieren",
+        "puedo", "puedes", "puede", "podemos", "pueden", "sabes", "sabe", "sabemos",
+        "saben", "vamos", "voy", "vas", "van", "fue", "era", "sera", "seria",
+        "he", "has", "ha", "hemos", "han", "habia", "haber", "haya", "estar",
+        "tener", "hacer", "poder", "querer", "saber", "decir", "ver", "dar",
+        "poner", "salir", "llegar", "pasar", "hablar", "contar", "dime", "cuentame",
+        "mira", "oye", "bueno", "buena", "ellas", "ellos", "nosotros", "ustedes",
+        "contigo", "conmigo", "tuyo", "tuya", "tus", "mis", "sus", "nuestro",
+        "nuestra", "vuestro", "vuestra", "usted", "senor", "senora"
+    ]
+
+    /// Clústeres temáticos: palabras distintas del mismo asunto cuentan como
+    /// contexto compartido (p. ej. «etiqueta», «sello» y «azúcares»).
+    private static let topicClusters: [[String]] = [
+        ["etiqueta", "etiquetas", "azucar", "azucares", "sello", "nutricional",
+         "nutricion", "ingrediente", "ingredientes", "isotonica", "batido", "caloria",
+         "calorias", "envase", "bebida", "bebidas"],
+        ["reggaeton", "perreo", "perrees", "pista", "baile", "bailar", "ritmo", "cancion"],
+        ["cafe", "cafeteria", "barra", "taza", "vaso", "menu", "carta", "barista"],
+        ["outfit", "ropa", "camiseta", "leggings", "zapatillas", "zapatos", "vestido",
+         "chaqueta", "conjunto", "pantalones", "tirantes", "sudadera"],
+        ["trabajo", "trabajas", "estudias", "estudiar", "estudios", "carrera",
+         "oficina", "profesion", "curro"],
+        ["gym", "gimnasio", "entreno", "entrenar", "ejercicio", "pesas", "escalar",
+         "boulder", "deporte"],
+        ["viaje", "viajar", "playa", "ciudad", "pais", "vuelo", "aventura", "montana", "mar"],
+        ["miedo", "panico", "susto", "peligro", "intimida", "asusta"],
+        ["musica", "playlist", "indie", "electronica", "concierto", "banda"],
+        ["personalidad", "caracter"]
+    ]
+
+    private static let nutritionMarkers: [String] = [
+        "etiqueta", "etiquetas", "azucar", "azucares", "sello", "nutricional",
+        "nutricion", "ingrediente", "ingredientes", "isotonica", "batido", "caloria",
+        "calorias", "envase"
+    ]
+
+    private static func tokens(in text: String) -> Set<String> {
+        Set(ConversationHeuristics.fold(text).split { !$0.isLetter }.map(String.init))
+    }
+
+    static func keywords(in text: String) -> [String] {
+        let tokens = text.lowercased().split { !$0.isLetter }.map(String.init)
+        var result: [String] = []
+        for token in tokens {
+            let folded = ConversationHeuristics.fold(token)
+            guard token.count >= 4,
+                  !stopwords.contains(folded),
+                  !result.contains(token) else { continue }
+            result.append(token)
+        }
+        return result
+    }
+
+    static func clusterIndexes(for text: String) -> Set<Int> {
+        let folded = ConversationHeuristics.fold(text)
+        let words = tokens(in: text)
+        var result = Set<Int>()
+        for (index, markers) in topicClusters.enumerated() {
+            let matches = markers.contains { marker in
+                if marker.contains(" ") {
+                    return (" " + folded + " ").contains(" " + marker + " ")
+                }
+                return words.contains(marker)
+            }
+            if matches { result.insert(index) }
+        }
+        return result
+    }
+
+    private static func matchesAny(_ text: String, markers: [String]) -> Bool {
+        let words = tokens(in: text)
+        for marker in markers where words.contains(marker) { return true }
+        return false
+    }
+
+    static func sharesContext(text: String, prompt: String) -> Bool {
+        let prompt = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !prompt.isEmpty, !text.isEmpty else { return false }
+        let promptWords = Set(keywords(in: prompt))
+        let textWords = Set(keywords(in: text))
+        if !promptWords.isDisjoint(with: textWords) { return true }
+        return !clusterIndexes(for: prompt).isDisjoint(with: clusterIndexes(for: text))
+    }
+
+    struct Anchors {
+        let promptTopic: String?
+        let userTopic: String?
+        let shared: Bool
+        var preferredTopic: String? { userTopic ?? promptTopic }
+    }
+
+    private static func preferredKeyword(in words: [String], within clusters: Set<Int>) -> String? {
+        guard !words.isEmpty else { return nil }
+        if !clusters.isEmpty {
+            let inCluster = words.filter { !clusterIndexes(for: $0).isDisjoint(with: clusters) }
+            if let longest = inCluster.max(by: { $0.count < $1.count }) { return longest }
+        }
+        if let thematic = words.first(where: { !clusterIndexes(for: $0).isEmpty }) { return thematic }
+        return words.max(by: { $0.count < $1.count })
+    }
+
+    static func anchors(prompt: String?, response: String?) -> Anchors {
+        let promptText = prompt ?? ""
+        let responseText = response ?? ""
+        let promptWords = keywords(in: promptText)
+        let responseWords = keywords(in: responseText)
+        let promptClusters = clusterIndexes(for: promptText)
+        let responseClusters = clusterIndexes(for: responseText)
+        let sharedClusters = promptClusters.intersection(responseClusters)
+        let shared = !promptText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && !responseText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && (!Set(promptWords).isDisjoint(with: Set(responseWords)) || !sharedClusters.isEmpty)
+
+        let userFromShared = sharedClusters.isEmpty
+            ? nil
+            : preferredKeyword(in: responseWords, within: sharedClusters)
+        let userTopic = userFromShared
+            ?? preferredKeyword(in: responseWords, within: promptClusters)
+        let promptTopic = preferredKeyword(
+            in: promptWords,
+            within: sharedClusters.isEmpty ? promptClusters : sharedClusters
+        )
+        return Anchors(promptTopic: promptTopic, userTopic: userTopic, shared: shared)
+    }
+
+    /// Sugerencia anclada al intercambio real. `followUp` genera un segundo abridor
+    /// (continuar lo que dijo el avatar); si es `false`, genera una respuesta a un reto.
+    static func contextualSuggestion(
+        prompt: String?,
+        userResponse: String?,
+        verdict: ConversationTestVerdict,
+        excluding: [String],
+        followUp: Bool
+    ) -> String? {
+        let promptText = prompt ?? ""
+        let responseText = userResponse ?? ""
+        let anchors = anchors(prompt: promptText, response: responseText)
+        let combined = promptText + " " + responseText
+        let isWeak = verdict == .titubeo || verdict == .sinRespuesta
+        var candidates: [String] = []
+
+        if matchesAny(combined, markers: nutritionMarkers) {
+            if followUp {
+                candidates = isWeak
+                    ? [
+                        "Sin disculpas: lo del sello en azúcares me intriga. ¿Qué más esconde esa etiqueta?",
+                        "Directo: esa etiqueta tiene más miga de la que parece. ¿Me la descifras o lo adivino?",
+                        "Sin rodeos: lo de los azúcares y la etiqueta me picó. ¿Seguimos por ahí?"
+                    ]
+                    : [
+                        "¿Sello de alto en azúcares? Entonces la etiqueta es más peligrosa que yo. ¿Me la descifras o la descifro yo?",
+                        "Con ese sello en azúcares, la etiqueta me da más curiosidad que miedo. ¿Qué más esconde?",
+                        "Si la etiqueta es todo un trabajo, ¿qué le falta para convencerte de verdad?"
+                    ]
+            } else {
+                candidates = isWeak
+                    ? [
+                        "Directo: que no tenga sello de alto en azúcares. ¿Tú la descifras o le crees?",
+                        "Sin rodeos: esa etiqueta no me convence ni un poco. ¿Qué le falta para creerte?",
+                        "Sin disculpas: el sello de alto en azúcares lo cambiaría todo. ¿Y a ti?"
+                    ]
+                    : [
+                        "Que no tenga sello de alto en azúcares; esa etiqueta no me convence. ¿Y a ti sí?",
+                        "Me convence si deja de venderse como milagro y es honesta. ¿Tú la descifras o le crees?",
+                        "Sello de alto en azúcares y aun así te fías: ¿me cuidas o me estás probando?"
+                    ]
+            }
+        }
+
+        if let topic = anchors.preferredTopic {
+            let promptTopic = anchors.promptTopic
+            if followUp {
+                if isWeak {
+                    candidates += [
+                        "Sin disculpas: lo de «\(topic)» me interesa. ¿Me cuentas qué más hay o lo adivino?",
+                        "Cambio de tono: lo de «\(topic)» tiene gancho. ¿Seguimos por ahí o lo adivino?",
+                        "Directo: lo de «\(topic)» me picó. ¿Me lo cuentas con juego o lo invento yo?"
+                    ]
+                } else {
+                    if let promptTopic, promptTopic != topic {
+                        candidates.append("Lo de «\(promptTopic)» y «\(topic)» tiene su historia. ¿Me la cuentas o la invento yo?")
+                    }
+                    candidates += [
+                        "Lo de «\(topic)» tiene su historia. ¿Me la cuentas o me la invento yo?",
+                        "Lo de «\(topic)» me picó la curiosidad. ¿Me cuentas más o lo adivino?",
+                        "Eso de «\(topic)» da para más. ¿Lo llevamos al juego o me lo explicas?"
+                    ]
+                }
+            } else {
+                if isWeak {
+                    candidates += [
+                        "Sin rodeos: lo de «\(topic)» me interesa. ¿Me lo cuentas o lo adivino?",
+                        "Directo: «\(topic)» tiene gancho. ¿Seguimos por ahí o prefieres que lo adivine?",
+                        "Sin disculpas: lo de «\(topic)» me picó. ¿Me das tu versión o la invento yo?"
+                    ]
+                } else {
+                    candidates += [
+                        "Lo de «\(topic)» tiene más miga de la que parece. ¿Me lo confirmas o lo adivino?",
+                        "Sobre «\(topic)»: te lo devuelvo con una apuesta. ¿Acierto o me lo cuentas?",
+                        "«\(topic)» da para más. ¿Me cuentas tu versión o la invento yo?"
+                    ]
+                }
+            }
+        }
+
+        let excluded = Set(excluding.map {
+            ConversationHeuristics.fold($0.trimmingCharacters(in: .whitespacesAndNewlines))
+        })
+        let usable = candidates.filter { candidate in
+            let clean = candidate.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !clean.isEmpty,
+                  ConversationHeuristics.wordCount(clean) <= 22,
+                  !ConversationHeuristics.containsSpainLexicon(clean) else { return false }
+            return !excluded.contains(ConversationHeuristics.fold(clean))
+        }
+        guard !usable.isEmpty else { return nil }
+        let seed = ConversationHeuristics.fold(promptText + "|" + responseText + "|" + (followUp ? "f" : "r") + "|" + (isWeak ? "w" : "s"))
+            .unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0x7fff_ffff }
+        return usable[seed % usable.count]
+    }
+
+    /// Comprueba que una sugerencia de la IA comparta tema con el intercambio real
+    /// (o con el respaldo local ya contextual) y no se vaya a un detalle ajeno.
+    static func isContextual(_ suggestion: String, references: [String?]) -> Bool {
+        let clean = suggestion.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty else { return false }
+        let referenceTexts = references.compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        guard !referenceTexts.isEmpty else { return true }
+        let suggestionWords = Set(keywords(in: clean))
+        let suggestionClusters = clusterIndexes(for: clean)
+        for reference in referenceTexts {
+            if !suggestionWords.isDisjoint(with: Set(keywords(in: reference))) { return true }
+            if !suggestionClusters.isDisjoint(with: clusterIndexes(for: reference)) { return true }
+        }
+        return false
+    }
+}
+
 // MARK: - Coach de respuestas ejemplo
 
 /// Genera ejemplos de respuesta asertiva, breve y con juego para los retos y para
@@ -636,6 +899,14 @@ public enum ConversationResponseCoach {
     /// Se elige una variante de forma determinista según la pregunta para no repetir
     /// siempre la misma plantilla en una sesión larga.
     private static let topicReplies: [TopicReplies] = [
+        TopicReplies(
+            markers: ["etiqueta", "azucar", "azúcares", "azucares", "sello", "nutricional", "ingrediente", "isotónica", "isotonica", "batido"],
+            replies: [
+                "Que no tenga sello de alto en azúcares; esa etiqueta no me convence. ¿Y a ti sí?",
+                "Sello de alto en azúcares y aun así te fías: ¿me cuidas o me estás probando?",
+                "Me convence si deja de venderse como milagro y es honesta. ¿Tú la descifras o le crees?"
+            ]
+        ),
         TopicReplies(
             markers: ["testigo", "verte bien", "te ves bien", "outfit", "como me veo", "como luzco"],
             replies: [
@@ -760,11 +1031,13 @@ public enum ConversationResponseCoach {
         avatar: AvatarProfile = AvatarCatalog.arriane,
         excluding alreadyUsed: [String] = []
     ) -> String {
-        // Los avatares de lugar y personalizados tienen sus propios abridores curados:
-        // usarlos como ejemplo es mucho más acertado que una frase genérica de Arriane.
-        // Para los de serie se mantiene el catálogo temático (que ya encaja con su voz).
-        if avatar.origin != .builtIn, !avatar.sampleOpeners.isEmpty {
-            let excluding = [question, userResponse].compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) } + alreadyUsed
+        let trimmedQuestion = question.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        // Sin pregunta concreta (raro) sí se puede usar un ejemplo de la escena.
+        if trimmedQuestion.isEmpty,
+           avatar.origin != .builtIn,
+           !avatar.sampleOpeners.isEmpty {
+            let excluding = [userResponse].compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) } + alreadyUsed
             if let contextual = LocalConversationDebriefer.bestContextualExample(for: avatar, excluding: excluding) {
                 return contextual
             }
@@ -776,7 +1049,24 @@ public enum ConversationResponseCoach {
             return topic.replies[variantIndex(for: folded, count: topic.replies.count)]
         }
 
-        switch verdict {
+        // Un reto concreto se responde a su tema (y al ángulo del usuario), no con
+        // una frase de escena o ropa que no viene al caso.
+        let effectiveVerdict = verdict ?? .superado
+        var excluding = alreadyUsed
+        if let userResponse, !userResponse.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            excluding.append(userResponse)
+        }
+        if let contextual = ConversationContext.contextualSuggestion(
+            prompt: question,
+            userResponse: userResponse,
+            verdict: effectiveVerdict,
+            excluding: excluding,
+            followUp: false
+        ) {
+            return contextual
+        }
+
+        switch effectiveVerdict {
         case .titubeo, .sinRespuesta:
             let replies = shortRepliesByVerdict
             return replies[variantIndex(for: folded, count: replies.count)]
@@ -784,6 +1074,51 @@ public enum ConversationResponseCoach {
             let replies = neutralRepliesByVerdict
             return replies[variantIndex(for: folded, count: replies.count)]
         }
+    }
+
+    /// Sugerencia de seguimiento para el segundo abridor: parte de lo que acaba de
+    /// decir el avatar y de lo que respondió el usuario, y cambia según si el
+    /// seguimiento fue correcto o flojo.
+    public static func followUpSuggestion(
+        prompt: String?,
+        userResponse: String,
+        verdict: ConversationTurnVerdict,
+        excluding alreadyUsed: [String] = []
+    ) -> String {
+        let mappedVerdict: ConversationTestVerdict
+        switch verdict {
+        case .solida: mappedVerdict = .superado
+        case .correcta: mappedVerdict = .aceptable
+        case .mejorable: mappedVerdict = .titubeo
+        case .sinRespuesta: mappedVerdict = .sinRespuesta
+        }
+        var excluding = alreadyUsed
+        excluding.append(userResponse)
+        if let contextual = ConversationContext.contextualSuggestion(
+            prompt: prompt,
+            userResponse: userResponse,
+            verdict: mappedVerdict,
+            excluding: excluding,
+            followUp: true
+        ) {
+            return contextual
+        }
+
+        // Respaldo cuando el intercambio no tiene palabras temáticas aprovechables.
+        let folded = ConversationHeuristics.fold(userResponse)
+        if ConversationHeuristics.containsValidation(userResponse) {
+            return "Uy, exigente. Me gusta. ¿Seguimos jugando?"
+        }
+        if userResponse.filter({ $0 == "?" }).count >= 2 {
+            return "Vas directo al interrogatorio; yo apostaba a que eras más de improvisar."
+        }
+        if ConversationHeuristics.wordCount(userResponse) <= 2 {
+            return "Sí, pero solo porque hoy me ganaste. ¿Qué más tienes?"
+        }
+        if ConversationHeuristics.containsPhrase(folded, markers: ConversationHeuristics.openerAmbiguousMarkers) {
+            return "Tal vez. O quizá te estoy poniendo a prueba. ¿Te arriesgas?"
+        }
+        return "Dale un giro más ambiguo: pareces de las que ganan todas las discusiones. ¿Me equivoqué?"
     }
 
     public static func suggestion(
@@ -1211,13 +1546,19 @@ public enum LocalConversationDebriefer {
 
         if userTexts.count >= 2 {
             let second = userTexts[1]
-            let verdict = evaluateSecondOpener(second, prompt: promptBeforeSecondUserTurn(in: messages))
+            let previousPrompt = promptBeforeSecondUserTurn(in: messages)
+            let verdict = evaluateSecondOpener(second, prompt: previousPrompt)
             secondText = second
             secondVerdict = verdict
-            secondNoteText = secondOpenerNote(for: second, verdict: verdict)
+            secondNoteText = secondOpenerNote(
+                for: second,
+                verdict: verdict,
+                prompt: previousPrompt,
+                avatarName: avatar.name
+            )
             secondSuggestionText = verdict == .solida
                 ? nil
-                : secondOpenerSuggestion(for: second, verdict: verdict, avatar: avatar)
+                : secondOpenerSuggestion(for: second, verdict: verdict, prompt: previousPrompt)
         }
 
         return ConversationOpenerEvaluation(
@@ -1305,6 +1646,7 @@ public enum LocalConversationDebriefer {
         let ambiguous = ConversationHeuristics.containsPhrase(folded, markers: ConversationHeuristics.openerAmbiguousMarkers)
         let hasGame = hasHumor || tease || creative || ambiguous
         let sharedTopic = sharesTopic(text, prompt: prompt ?? "")
+            || ConversationContext.sharesContext(text: text, prompt: prompt ?? "")
 
         if ConversationHeuristics.containsHardValidation(text) { return .mejorable }
         if ConversationHeuristics.containsValidation(text) && !hasGame { return .mejorable }
@@ -1384,28 +1726,52 @@ public enum LocalConversationDebriefer {
         return "Vine a ver si el sitio es tan serio como tú. ¿Siempre miras así o es tu superpoder?"
     }
 
-    private static func secondOpenerNote(for text: String, verdict: ConversationTurnVerdict) -> String {
+    private static func secondOpenerNote(
+        for text: String,
+        verdict: ConversationTurnVerdict,
+        prompt: String?,
+        avatarName: String
+    ) -> String {
         let folded = ConversationHeuristics.fold(text)
         let questions = text.filter { $0 == "?" }.count
         let hasHumor = ConversationHeuristics.containsHumor(text)
         let ambiguous = ConversationHeuristics.containsPhrase(folded, markers: ConversationHeuristics.openerAmbiguousMarkers)
+        let promptText = prompt ?? ""
+        let anchors = ConversationContext.anchors(prompt: promptText, response: text)
+        let topic = anchors.promptTopic ?? anchors.userTopic
+        let shared = anchors.shared
+        let topicSuffix = topic.map { " lo de «\($0)» que dijo \(avatarName)" } ?? " lo que acababa de decir \(avatarName)"
 
         switch verdict {
         case .solida:
+            let base: String
             if hasHumor {
-                return "Buen segundo abridor: seguiste con humor y un gancho que invita a responder, sin buscar aprobación."
+                base = "Buen segundo abridor: seguiste con humor y un gancho que invita a responder, sin buscar aprobación."
+            } else if ambiguous {
+                base = "Buen segundo abridor: el seguimiento es ambiguo y juguetón; crea conversación sin validarte."
+            } else {
+                base = "Buen segundo abridor: un seguimiento con juego que mantiene la conversación viva y quita solemnidad."
             }
-            if ambiguous {
-                return "Buen segundo abridor: el seguimiento es ambiguo y juguetón; crea conversación sin validarte."
+            if shared {
+                return base + " Retomaste\(topicSuffix)."
             }
-            return "Buen segundo abridor: un seguimiento con juego que mantiene la conversación viva y quita solemnidad."
+            return base
         case .correcta:
             if questions == 1 {
-                return "Segundo abridor correcto, pero suena a entrevista. Cambia la pregunta por una suposición o un comentario ambiguo con juego."
+                if shared {
+                    return "Segundo abridor correcto: retomaste\(topicSuffix), pero la pregunta suena a entrevista. Cámbiala por una suposición o una pullita con juego."
+                }
+                return "Segundo abridor correcto, pero suena a entrevista y no retoma\(topicSuffix). Engancha con una suposición o comentario sobre ese tema."
             }
-            return "Segundo abridor correcto, aunque algo plano: dale un giro ambiguo o una pullita juguetona que invite a seguir."
+            if shared {
+                return "Segundo abridor correcto: retomaste\(topicSuffix), pero quedó plano. Ciérralo con una suposición o pullita juguetona que invite a seguir."
+            }
+            return "Segundo abridor correcto, aunque algo plano y desconectado de lo que decía \(avatarName). Retoma ese tema con una suposición o pullita juguetona."
         case .mejorable:
             if ConversationHeuristics.containsValidation(text) {
+                if let topic {
+                    return "Segundo abridor mejorable: busca aprobación o se justifica. Quita la validación y retoma lo de «\(topic)» con una suposición o pullita."
+                }
                 return "Segundo abridor mejorable: busca aprobación o se justifica. Quita la validación y responde con juego, una suposición o una pullita."
             }
             if questions >= 2 {
@@ -1413,6 +1779,9 @@ public enum LocalConversationDebriefer {
             }
             if ConversationHeuristics.wordCount(text) <= 2 {
                 return "Segundo abridor mejorable: una respuesta de una o dos palabras no crea conversación. Añade un giro, una suposición o una pregunta con picardía."
+            }
+            if let topic {
+                return "Segundo abridor mejorable: se alarga o se queda plano. Acorta y retoma lo de «\(topic)» con una suposición o pullita con juego."
             }
             return "Segundo abridor mejorable: se alarga o se queda plano. Acorta y devuelve una suposición o una pullita con juego."
         case .sinRespuesta:
@@ -1423,27 +1792,15 @@ public enum LocalConversationDebriefer {
     private static func secondOpenerSuggestion(
         for text: String,
         verdict: ConversationTurnVerdict,
-        avatar: AvatarProfile
+        prompt: String?
     ) -> String {
-        // Un seguimiento concreto anclado a la escena del avatar, en vez de un consejo
-        // meta ("dale un giro más ambiguo") que no sirve de ejemplo real.
-        if let contextual = bestContextualExample(for: avatar, excluding: [text]) {
-            return contextual
-        }
-        let folded = ConversationHeuristics.fold(text)
-        if ConversationHeuristics.containsValidation(text) {
-            return "Uy, exigente. Me gusta. ¿Seguimos jugando?"
-        }
-        if text.filter({ $0 == "?" }).count >= 2 {
-            return "Vas directo al interrogatorio; yo apostaba a que eras más de improvisar."
-        }
-        if ConversationHeuristics.wordCount(text) <= 2 {
-            return "Sí, pero solo porque hoy me ganaste. ¿Qué más tienes?"
-        }
-        if ConversationHeuristics.containsPhrase(folded, markers: ConversationHeuristics.openerAmbiguousMarkers) {
-            return "Tal vez. O quizá te estoy poniendo a prueba. ¿Te arriesgas?"
-        }
-        return "Dale un giro más ambiguo: pareces de las que ganan todas las discusiones. ¿Me equivoqué?"
+        // El seguimiento parte del intercambio real (lo que dijo el avatar y lo que
+        // respondió el usuario), no de un detalle de escena o ropa.
+        ConversationResponseCoach.followUpSuggestion(
+            prompt: prompt,
+            userResponse: text,
+            verdict: verdict
+        )
     }
 
     // MARK: Evaluación turno a turno
