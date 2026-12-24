@@ -147,7 +147,10 @@ public struct AppRootView: View {
 
     @ViewBuilder
     private var sessionOverlay: some View {
-        if conversationViewModel.phase == .debrief,
+        if conversationViewModel.phase == .approaching {
+            EncounterApproachView(viewModel: conversationViewModel)
+                .transition(.opacity)
+        } else if conversationViewModel.phase == .debrief,
            let presentation = conversationViewModel.debriefPresentation {
             ConversationDebriefView(viewModel: conversationViewModel, presentation: presentation)
                 .transition(.opacity)

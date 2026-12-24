@@ -819,7 +819,7 @@ final class LocationConversationFlowTests: XCTestCase {
         XCTAssertNil(viewModel.avatarProfile(id: saved.avatarID))
     }
 
-    func testApproachShowsProgressOnCastCardThenOpensConversation() async throws {
+    func testApproachShowsSuperficialInfoThenOpensConversation() async throws {
         let (viewModel, _, store, _, _) = try makeViewModel()
         viewModel.enterLocation(LocationCatalog.biblioteca)
         let member = try XCTUnwrap(viewModel.currentCast?.members.first)
@@ -833,25 +833,17 @@ final class LocationConversationFlowTests: XCTestCase {
         )
 
         viewModel.approachEncounter(avatarID: member.id, inputMode: .texto)
-        // El progreso vive en la tarjeta del cast: no hay fase ni vista intermedias.
-        XCTAssertEqual(viewModel.phase, .idle)
-        XCTAssertFalse(viewModel.isSessionPresented)
-        XCTAssertEqual(viewModel.approachAvatarID, member.id)
-        XCTAssertTrue(viewModel.isApproaching(avatarID: member.id))
+        XCTAssertEqual(viewModel.phase, .approaching)
         XCTAssertEqual(viewModel.selectedAvatarID, member.id)
         XCTAssertEqual(viewModel.approachTotalSeconds, duration)
         XCTAssertEqual(viewModel.approachRemainingSeconds, duration)
-        XCTAssertEqual(viewModel.approachProgress(for: member.id), 0, accuracy: 0.001)
         XCTAssertEqual(viewModel.selectedAvatar.outfit, member.outfit)
         XCTAssertEqual(viewModel.selectedAvatar.activity, member.activity)
         XCTAssertEqual(viewModel.selectedAvatar.contextTitle, member.contextTitle)
 
-        // Cancelar limpia el progreso sin iniciar sesión, sin debrief y conservando el cast.
+        // Cancelar vuelve a idle sin iniciar sesión, sin debrief y conservando el cast.
         viewModel.cancelApproach()
         XCTAssertEqual(viewModel.phase, .idle)
-        XCTAssertNil(viewModel.approachAvatarID)
-        XCTAssertFalse(viewModel.isApproaching(avatarID: member.id))
-        XCTAssertEqual(viewModel.approachProgress(for: member.id), 0, accuracy: 0.001)
         XCTAssertEqual(viewModel.currentLocation?.id, LocationCatalog.bibliotecaID)
         XCTAssertNotNil(viewModel.currentCast)
         XCTAssertEqual(viewModel.selectedAvatarID, member.id)
@@ -859,17 +851,10 @@ final class LocationConversationFlowTests: XCTestCase {
         XCTAssertTrue(viewModel.messages.isEmpty)
         XCTAssertTrue(store.loadSessions(avatarID: member.id).isEmpty)
 
-        // El progreso de la tarjeta avanza y, al agotarse, se abre el chat directamente.
-        viewModel.approachEncounter(avatarID: member.id, inputMode: .texto, durationSeconds: 2)
-        XCTAssertEqual(viewModel.phase, .idle)
-        XCTAssertTrue(viewModel.isApproaching(avatarID: member.id))
-        try await waitUntil(timeout: 3) { viewModel.approachProgress(for: member.id) > 0 }
-        XCTAssertEqual(viewModel.approachRemainingSeconds, 1)
-        XCTAssertEqual(viewModel.approachProgress(for: member.id), 0.5, accuracy: 0.001)
-        XCTAssertEqual(viewModel.phase, .idle)
+        // Con una duración corta, al agotarse el contador entra solo en la conversación.
+        viewModel.approachEncounter(avatarID: member.id, inputMode: .texto, durationSeconds: 1)
+        XCTAssertEqual(viewModel.phase, .approaching)
         try await waitUntil(timeout: 4) { viewModel.phase == .active }
-        XCTAssertTrue(viewModel.isSessionPresented)
-        XCTAssertNil(viewModel.approachAvatarID)
         XCTAssertEqual(viewModel.selectedAvatarID, member.id)
         XCTAssertEqual(viewModel.inputMode, .texto)
         XCTAssertEqual(viewModel.approachRemainingSeconds, 0)
@@ -883,33 +868,15 @@ final class LocationConversationFlowTests: XCTestCase {
         let member = try XCTUnwrap(viewModel.currentCast?.members.first)
 
         viewModel.approachEncounter(avatarID: member.id, inputMode: .voz)
-        XCTAssertEqual(viewModel.phase, .idle)
-        XCTAssertTrue(viewModel.isApproaching(avatarID: member.id))
-        // Se puede cambiar a texto antes de que termine el contador y entra directo al chat.
+        XCTAssertEqual(viewModel.phase, .approaching)
+        // Se puede cambiar a texto antes de que termine el contador.
         viewModel.completeApproach(inputMode: .texto)
         XCTAssertEqual(viewModel.phase, .active)
-        XCTAssertNil(viewModel.approachAvatarID)
         XCTAssertEqual(viewModel.inputMode, .texto)
         XCTAssertEqual(viewModel.selectedAvatarID, member.id)
         viewModel.finishSession()
         XCTAssertEqual(viewModel.phase, .idle)
         XCTAssertTrue(contactStore.loadContacts().isEmpty)
-    }
-
-    func testLeavingLocationCancelsApproachWithoutStartingSession() throws {
-        let (viewModel, _, store, _, _) = try makeViewModel()
-        viewModel.enterLocation(LocationCatalog.biblioteca)
-        let member = try XCTUnwrap(viewModel.currentCast?.members.first)
-
-        viewModel.approachEncounter(avatarID: member.id, inputMode: .texto)
-        XCTAssertTrue(viewModel.isApproaching(avatarID: member.id))
-
-        viewModel.leaveLocation()
-        XCTAssertNil(viewModel.approachAvatarID)
-        XCTAssertEqual(viewModel.phase, .idle)
-        XCTAssertNil(viewModel.currentCast)
-        XCTAssertNil(viewModel.currentLocation)
-        XCTAssertTrue(store.loadSessions(avatarID: member.id).isEmpty)
     }
 
     func testResetEverythingClearsContactsCastAndLocationAndKeepsCustomAvatars() throws {
