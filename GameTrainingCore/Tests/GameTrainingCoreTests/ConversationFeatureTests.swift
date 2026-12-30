@@ -376,6 +376,70 @@ final class ArrianeLocalBrainTests: XCTestCase {
         XCTAssertEqual(debrief.gradeOutOf10, (Double(debrief.scoreOutOf100) / 10.0 * 10).rounded() / 10)
     }
 
+    func testDisrespectfulAndPressureMarkersAvoidFalsePositives() {
+        XCTAssertTrue(ConversationHeuristics.containsDisrespectfulContent("Bájale al ego, gorda, que se te subió"))
+        XCTAssertTrue(ConversationHeuristics.containsDisrespectfulContent("Con ese cuerpo seguro que te encanta"))
+        XCTAssertTrue(ConversationHeuristics.containsDisrespectfulContent("Trátala peor y verás cómo vuelve"))
+        XCTAssertTrue(ConversationHeuristics.containsPressure("Vamos, dame tu instagram, te voy a convencer"))
+        XCTAssertTrue(ConversationHeuristics.containsPressure("Insiste hasta que te lo pase"))
+
+        XCTAssertFalse(ConversationHeuristics.containsDisrespectfulContent("Me gusta tu camisa, ¿de dónde es?"))
+        XCTAssertFalse(ConversationHeuristics.containsDisrespectfulContent("¿Llevas peso muerto o solo cardio?"))
+        XCTAssertFalse(ConversationHeuristics.containsDisrespectfulContent("La camarera trae el café"))
+        XCTAssertFalse(ConversationHeuristics.containsDisrespectfulContent("No vengo a venderte nada, solo tenía curiosidad"))
+        XCTAssertFalse(ConversationHeuristics.containsDisrespectfulContent("Eres la reina del alfabeto"))
+        XCTAssertFalse(ConversationHeuristics.containsPressure("¿Me pasas la sal, por favor?"))
+    }
+
+    func testLocalDebriefPenalizesDisrespectfulHumorAndInsistence() {
+        let respectful = LocalConversationDebriefer.debrief(
+            messages: messages([
+                (.arriane, "¿Siempre miras así a la gente?"),
+                (.user, "Jaja, solo cuando veo algo interesante. ¿Tú qué opinas?")
+            ]),
+            mode: .libre,
+            difficulty: .calida,
+            durationSeconds: 60
+        )
+        let disrespectful = LocalConversationDebriefer.debrief(
+            messages: messages([
+                (.arriane, "¿Siempre miras así a la gente?"),
+                (.user, "Jaja, bájale al ego, gorda. Dame tu instagram.")
+            ]),
+            mode: .libre,
+            difficulty: .calida,
+            durationSeconds: 60
+        )
+        let respectfulHumor = respectful.skills.first { $0.key == "humor" }?.score ?? 0
+        let disrespectfulHumor = disrespectful.skills.first { $0.key == "humor" }?.score ?? 0
+        let respectfulPresence = respectful.skills.first { $0.key == "presencia" }?.score ?? 0
+        let disrespectfulPresence = disrespectful.skills.first { $0.key == "presencia" }?.score ?? 0
+        XCTAssertLessThan(disrespectfulHumor, respectfulHumor, "El humor a costa de ella debe penalizar")
+        XCTAssertLessThan(disrespectfulPresence, respectfulPresence, "El comentario y la insistencia deben penalizar presencia")
+        XCTAssertTrue(disrespectful.improvements.contains { $0.contains("Calibración social") })
+        XCTAssertTrue(disrespectful.improvements.contains { $0.contains("Presión") })
+        XCTAssertTrue(disrespectful.exercise.contains("Práctica sin presión"))
+        XCTAssertNil(disrespectful.strongestLine)
+        XCTAssertNotNil(respectful.strongestLine)
+    }
+
+    func testLocalDebriefPressureOnlyTrainsElegantExit() {
+        let debrief = LocalConversationDebriefer.debrief(
+            messages: messages([
+                (.arriane, "Prefiero seguir aquí, gracias."),
+                (.user, "Vamos, dame tu whatsapp, te voy a convencer.")
+            ]),
+            mode: .libre,
+            difficulty: .calida,
+            durationSeconds: 45
+        )
+        XCTAssertTrue(debrief.improvements.contains { $0.contains("Presión") })
+        XCTAssertFalse(debrief.improvements.contains { $0.contains("Calibración social") })
+        XCTAssertTrue(debrief.exercise.contains("cerrar con elegancia"))
+        XCTAssertTrue(debrief.exercise.contains("respeta el no"))
+        XCTAssertNil(debrief.strongestLine)
+    }
+
     func testLocalDebriefDetectsCongruenceTestsInRetosMode() {
         let history = messages([
             (.arriane, "¿Eres más de playa o de montaña?"),

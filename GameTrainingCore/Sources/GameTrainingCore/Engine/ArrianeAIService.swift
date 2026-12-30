@@ -336,6 +336,8 @@ public final class ArrianeAIService: @unchecked Sendable {
         - "escucha": equilibrio entre hablar y escuchar, preguntas concretas, no convertir la charla en monólogo o interrogatorio.
 
         REGLAS DEL JUEGO AL EVALUAR (OBLIGATORIO)
+        - Calibración social: premia el humor compartido sobre la situación, la calidez, la curiosidad y la salida elegante. Un comentario sobre el cuerpo, el peso o la apariencia de \(avatar.name), un insulto disfrazado de broma, negging, "alfa/beta", dominancia, narcisismo o insistir después de un no NO es juego lateral ni humor: penaliza "humor" y "presencia" (y "validacion" si busca aprobación), dilo con claridad en la nota y propón una alternativa respetuosa.
+        - En "exercise" propón una práctica concreta sin presión de resultado (el objetivo es generar una conversación agradable, no conseguir Instagram ni una cita). Si hubo presión o comentarios fuera de lugar, el ejercicio debe entrenar cerrar con elegancia y respetar un no.
         - En este entrenamiento NO se premia responder de forma literal. Son recursos de nivel alto: responder indirectamente, devolver la pregunta con picardía, girar el foco hacia \(avatar.name), exagerar la pregunta o la respuesta, aceptar con ironía y malinterpretar a favor (tomar una provocación o un comentario como un cumplido o como que \(avatar.name) está interesada en el usuario).
         - NO califiques como "titubeo" ni como "mejorable" una respuesta solo porque no contesta de forma directa, porque devuelve una pregunta o porque malinterpreta el comentario. Una pregunta de vuelta con intención juguetona o que pone el foco en \(avatar.name) es una respuesta válida y puede ser "superado" o "solida".
         - Una respuesta es "titubeo" o "mejorable" SOLO si hay evidencia clara en el texto: se disculpa, se justifica de más, encadena preguntas como interrogatorio, se alarga con explicaciones defensivas, busca aprobación ("¿verdad?", "¿te parece?") o no dice nada con gancho. Muletillas conversacionales como "o sea" o "un poco" no bastan para suspender si la frase tiene juego.
@@ -367,9 +369,9 @@ public final class ArrianeAIService: @unchecked Sendable {
         - "secondOpenerNote": 1 o 2 frases concretas EN CONTEXTO, o null: menciona qué acaba de decir \(avatar.name) antes de ese segundo mensaje y si el usuario retomó ese tema con juego, lo desaprovechó o respondió con una pregunta de entrevista desconectada. Nada de valoraciones genéricas.
         - "secondOpenerSuggestion": ejemplo de seguimiento mejor (máximo 18 palabras) si no fue "solida"; null si fue "solida" o no hubo segundo. Debe continuar el tema exacto que acaba de plantear \(avatar.name) (o el ángulo que abrió el usuario) con una suposición, pullita o pregunta juguetona; nunca cambies a otro tema ni hables de ropa/escena si no viene al caso.
         Criterios del ABRIDOR (primer mensaje):
-        - "solida": arranca con humor, juego, una observación situacional (lugar, momento o algo compartido), una premisa absurda o creativa, una apuesta o una pullita pícara; tiene gancho y da ganas de responder. Valóralo MUCHO: reconoce explícitamente si es gracioso, divertido, creativo o situacional, incluso si es muy breve.
+        - "solida": arranca con humor, juego, una observación situacional (lugar, momento o algo compartido), un preabridor limpio e inesperado ("no vengo a venderte nada..."), una premisa absurda o creativa, una apuesta o una pullita pícara; tiene gancho y da ganas de responder. Valóralo MUCHO: reconoce explícitamente si es gracioso, divertido, creativo o situacional, incluso si es muy breve.
         - "correcta": hay algo de tema o pregunta, pero es plano o genérico.
-        - "mejorable": saludo o presentación genérica ("Hola, ¿qué tal?", "Me llamo..."), interrogatorio de dos o más preguntas seguidas, explicación larga o búsqueda de aprobación.
+        - "mejorable": saludo o presentación genérica ("Hola, ¿qué tal?", "Me llamo..."), interrogatorio de dos o más preguntas seguidas, explicación larga, búsqueda de aprobación o un comentario sobre el cuerpo, la apariencia o la autoestima de \(avatar.name).
         - Ejemplos: "¿Siempre miras así a la gente o hoy estoy inspirado?" → solida (situacional y pícaro). "Vengo a entregar mi currículum para el puesto de persona interesante, ¿me aceptas?" → solida (absurdo y creativo). "Hola, me llamo Dani, ¿y tú?" → mejorable (presentación genérica).
         Criterios del SEGUNDO ABRIDOR (segundo mensaje, ya en respuesta a \(avatar.name)):
         - Evalúalo SIEMPRE en contexto con lo que \(avatar.name) acaba de decir justo antes. Retomar ese tema con juego cuenta a favor; ignorarlo con una pregunta genérica de entrevista es como máximo "correcta".
@@ -382,9 +384,10 @@ public final class ArrianeAIService: @unchecked Sendable {
 
         ABRIDORES SUGERIDOS PARA LA PRÓXIMA SESIÓN (OBLIGATORIO)
         Propón 2 o 3 abridores alternativos, pensados para este personaje y su contexto concreto (lugar, actividad, ropa o situación). Devuélvelos en "suggestedOpeners" como un array de strings.
-        - Deben provocar risa primero: humor situacional, absurdo cotidiano, exageración o una suposición juguetona.
+        - Deben provocar risa primero: humor situacional, absurdo cotidiano, exageración, un preabridor limpio ("no vengo a venderte nada...") o una suposición juguetona.
         - Deben partir de algo evidente de la persona o del momento (lo que lleva, lo que está haciendo, el lugar), pero dicho de forma ambigua y graciosa, nunca hiriente ni humillante.
         - Máximo 18 palabras cada uno. Nada de saludos genéricos, presentaciones, interrogatorios de dos preguntas ni explicaciones largas.
+        - Prohibido: comentarios sobre el cuerpo, el peso o la apariencia para rebajar la autoestima, negging, "alfa/beta", dominancia, insinuaciones sexuales, bromas sobre drogas o religión y cualquier técnica de manipulación o presión.
         - Español latinoamericano neutro: prohibido "vale", "vaya", "tío", "menudo", "guay", "vosotros".
         - No repitas el abridor que ya usó el usuario ni las respuestas sugeridas de los retos.
         - Ejemplos de tono (no los copies literalmente): "No ando vendiendo nada, pero esa cara de no haber dormido merece una explicación", "¿Por qué me mientes? Pensaba que eras la mesera más alta y luego vi los zancos", "Esa forma de caminar venía incluida con el outfit".
@@ -563,8 +566,10 @@ public final class ArrianeAIService: @unchecked Sendable {
                 let fallbackNote = defaultTestNote(for: verdict)
                 let note = cleanShortText(aiTest.note, fallback: fallbackNote, maxLength: 300) ?? fallbackNote
                 let suggested = cleanShortText(aiTest.suggestedResponse, fallback: "", maxLength: 280)
-                    .flatMap { candidate in
-                        ConversationContext.isContextual(
+                    .flatMap { candidate -> String? in
+                        guard !ConversationHeuristics.containsDisrespectfulContent(candidate),
+                              !ConversationHeuristics.containsPressure(candidate) else { return nil }
+                        return ConversationContext.isContextual(
                             candidate,
                             references: [question, response]
                         ) ? candidate : nil
@@ -623,7 +628,12 @@ public final class ArrianeAIService: @unchecked Sendable {
                 let verdict = parseTurnVerdict(aiTurn.verdict)
                 let fallbackTurnNote = defaultTurnNote(for: verdict)
                 let note = cleanShortText(aiTurn.note, fallback: fallbackTurnNote, maxLength: 280) ?? fallbackTurnNote
-                let suggested = cleanShortText(aiTurn.suggestedResponse, fallback: "", maxLength: 280)
+                let suggested = cleanShortText(aiTurn.suggestedResponse, fallback: "", maxLength: 280).flatMap { candidate -> String? in
+                    guard !candidate.isEmpty,
+                          !ConversationHeuristics.containsDisrespectfulContent(candidate),
+                          !ConversationHeuristics.containsPressure(candidate) else { return nil }
+                    return candidate
+                }
                 let fallbackSuggestion = ConversationResponseCoach.suggestion(forPrompt: prompt, userResponse: response, verdict: verdict)
                 return ConversationTurnEvaluation(
                     index: offset + 1,
@@ -631,7 +641,7 @@ public final class ArrianeAIService: @unchecked Sendable {
                     response: response,
                     verdict: verdict,
                     note: note,
-                    suggestedResponse: (suggested?.isEmpty == false ? suggested : nil) ?? fallbackSuggestion
+                    suggestedResponse: suggested ?? fallbackSuggestion
                 )
             }
             turnEvaluations = mergeTurnEvaluations(ai: parsed, local: local.turnEvaluations)
@@ -691,7 +701,9 @@ public final class ArrianeAIService: @unchecked Sendable {
                 .trimmingCharacters(in: CharacterSet(charactersIn: "\"“”"))
             guard !clean.isEmpty,
                   ConversationHeuristics.wordCount(clean) <= 20,
-                  !ConversationHeuristics.containsSpainLexicon(clean) else { continue }
+                  !ConversationHeuristics.containsSpainLexicon(clean),
+                  !ConversationHeuristics.containsDisrespectfulContent(clean),
+                  !ConversationHeuristics.containsPressure(clean) else { continue }
             if !result.contains(where: { ConversationHeuristics.fold($0) == ConversationHeuristics.fold(clean) }) {
                 result.append(clean)
             }
@@ -717,7 +729,12 @@ public final class ArrianeAIService: @unchecked Sendable {
 
         let openerVerdict = parseOpenerVerdict(ai.openerVerdict, fallback: local.openerVerdict)
         let openerNote = cleanShortText(ai.openerNote, fallback: local.openerNote, maxLength: 300) ?? local.openerNote
-        let aiOpenerSuggestion = cleanShortText(ai.openerSuggestion, fallback: "", maxLength: 280)
+        let aiOpenerSuggestion = cleanShortText(ai.openerSuggestion, fallback: "", maxLength: 280).flatMap { candidate -> String? in
+            guard !candidate.isEmpty,
+                  !ConversationHeuristics.containsDisrespectfulContent(candidate),
+                  !ConversationHeuristics.containsPressure(candidate) else { return nil }
+            return candidate
+        }
         let openerSuggestion: String?
         if openerVerdict == .solida {
             openerSuggestion = (aiOpenerSuggestion?.isEmpty == false) ? aiOpenerSuggestion : nil
@@ -737,8 +754,10 @@ public final class ArrianeAIService: @unchecked Sendable {
             let fallbackNote = local.secondOpenerNote ?? ""
             secondNote = cleanShortText(ai.secondOpenerNote, fallback: fallbackNote, maxLength: 300) ?? fallbackNote
             let aiSuggestion = cleanShortText(ai.secondOpenerSuggestion, fallback: "", maxLength: 280)
-                .flatMap { candidate in
-                    ConversationContext.isContextual(
+                .flatMap { candidate -> String? in
+                    guard !ConversationHeuristics.containsDisrespectfulContent(candidate),
+                          !ConversationHeuristics.containsPressure(candidate) else { return nil }
+                    return ConversationContext.isContextual(
                         candidate,
                         references: [localSecond]
                     ) ? candidate : nil

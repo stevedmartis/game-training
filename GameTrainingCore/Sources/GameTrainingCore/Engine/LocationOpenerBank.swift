@@ -472,6 +472,172 @@ enum LocationOpenerBank {
         return variants[stableIndex(seed, count: variants.count)]
     }
 
+    // MARK: - Preabridores
+
+    // Un preabridor limpio quita la sensación de "vengo a venderte algo" o de
+    // interrumpir. Se adapta a la escena para sonar natural y nunca usa drogas,
+    // religión ni insistencia como gancho.
+    private static let preOpenerGymPesas = [
+        "No vengo a venderte suplementos ni a corregirte la técnica. Solo tenía curiosidad.",
+        "No vengo a venderte proteína ni a robarte el banco. ¿Qué estás entrenando?"
+    ]
+    private static let preOpenerGymCardio = [
+        "No vengo a ponerte ritmo ni a venderte una bebida. ¿Cómo va ese cardio?",
+        "No vengo a venderte nada ni a quitarte la máquina. ¿Falta mucho?"
+    ]
+    private static let preOpenerGymEstiramientos = [
+        "No vengo a darte clase de estiramientos. Solo parecía el sitio más tranquilo.",
+        "No vengo a venderte nada ni a robarte la colchoneta. ¿Puedo preguntarte algo?"
+    ]
+    private static let preOpenerGymTaquillas = [
+        "No vengo a robarte la taquilla ni a venderte nada. ¿Sales o entras?",
+        "No vengo a pedirte una toalla ni a venderte nada. Solo pasaba por aquí."
+    ]
+    private static let preOpenerCafeBarra = [
+        "No vengo a venderte café ni a quitarte la barra. Solo quería preguntarte algo.",
+        "No vengo a venderte nada ni a robarte el sitio. ¿Qué me recomiendas pedir?"
+    ]
+    private static let preOpenerCafeVentana = [
+        "No vengo a robar la mejor mesa ni a venderte nada. ¿Estudias o miras pasar?"
+    ]
+    private static let preOpenerCafeTerraza = [
+        "No vengo a venderte nada ni a quitarte la brisa. ¿Puedo preguntarte algo?"
+    ]
+    private static let preOpenerCafeRincon = [
+        "No vengo a interrumpir tu lectura ni a venderte un libro. ¿Qué estás leyendo?"
+    ]
+    private static let preOpenerCafeEspecialidad = [
+        "No vengo a venderte café de origen ni a robarte la taza. ¿Qué me recomiendas?"
+    ]
+    private static let preOpenerBiblioSala = [
+        "No vengo a pedirte apuntes ni a hacerte callar. Solo tenía curiosidad."
+    ]
+    private static let preOpenerBiblioEstanteria = [
+        "No vengo a recomendarte un clásico ni a pedirte apuntes. ¿Qué buscas?"
+    ]
+    private static let preOpenerBiblioHemeroteca = [
+        "No vengo a pedirte apuntes ni a susurrar demasiado. ¿Encontraste lo que buscabas?"
+    ]
+    private static let preOpenerBiblioMesa = [
+        "No vengo a pedirte apuntes ni a robarte la mesa. ¿Te falta mucho?"
+    ]
+    private static let preOpenerBarBarra = [
+        "No vengo a venderte nada raro ni a quitarte el sitio. ¿Qué estás tomando?",
+        "No vengo a venderte nada ni a robarte la barra. ¿Puedo preguntarte algo?"
+    ]
+    private static let preOpenerBarPista = [
+        "No vengo a venderte nada ni a sacarte a bailar a la fuerza. ¿Te gusta esta canción?"
+    ]
+    private static let preOpenerBarTerraza = [
+        "No vengo a venderte nada ni a robarte la noche. ¿Te quedas un rato?"
+    ]
+    private static let preOpenerBarReservada = [
+        "No vengo a colarme en la reserva ni a venderte nada. ¿Qué se celebra?"
+    ]
+    private static let preOpenerPlaza = [
+        "No vengo a venderte nada ni a pedirte una firma. ¿Qué te trajo a la plaza?"
+    ]
+    private static let preOpenerMercado = [
+        "No vengo a venderte nada ni a regatear tu puesto. ¿Qué me recomiendas?"
+    ]
+    private static let preOpenerParadaBus = [
+        "No vengo a venderte nada ni a quitarte el autobús. ¿Sabes cuánto falta?"
+    ]
+    private static let preOpenerCalleEscaparates = [
+        "No vengo a venderte nada ni a acompañarte a las tiendas. ¿Cuál te gusta más?"
+    ]
+    private static let preOpenerPaseoRio = [
+        "No vengo a venderte nada ni a quitarte el paseo. ¿Puedo caminar un tramo?"
+    ]
+    private static let preOpenerLibreriaVieja = [
+        "No vengo a venderte un libro ni a pedirte apuntes. ¿Qué me recomiendas?"
+    ]
+    private static let preOpenerGaleria = [
+        "No vengo a fingir que sé de arte ni a venderte un cuadro. ¿Cuál te gusta?"
+    ]
+    private static let preOpenerTallerCeramica = [
+        "No vengo a venderte un curso ni a criticar tu pieza. ¿La haces tú?"
+    ]
+    private static let preOpenerGeneric = [
+        "No vengo a venderte nada ni a pedirte un favor. Solo quería preguntarte algo.",
+        "No vengo a venderte nada raro ni a robarte el sitio. ¿Puedo preguntarte algo?"
+    ]
+
+    static func preOpenerLine(contextTitle: String, location: String, seed: String) -> String {
+        let folded = ConversationHeuristics.fold("\(contextTitle) \(location)")
+        let variants: [String]
+        if folded.contains("gimnasio") || folded.contains("pesas") || folded.contains("cardio")
+            || folded.contains("estiramiento") || folded.contains("taquilla") {
+            if folded.contains("cardio") {
+                variants = preOpenerGymCardio
+            } else if folded.contains("estiramiento") {
+                variants = preOpenerGymEstiramientos
+            } else if folded.contains("taquilla") {
+                variants = preOpenerGymTaquillas
+            } else {
+                variants = preOpenerGymPesas
+            }
+        } else if folded.contains("biblioteca") || folded.contains("sala de lectura")
+                    || folded.contains("hemeroteca") || folded.contains("mesa de estudio")
+                    || folded.contains("estanteria de novedades") || folded.contains("estantería de novedades") {
+            if folded.contains("hemeroteca") {
+                variants = preOpenerBiblioHemeroteca
+            } else if folded.contains("estanteria") || folded.contains("estantería") {
+                variants = preOpenerBiblioEstanteria
+            } else if folded.contains("mesa de estudio") {
+                variants = preOpenerBiblioMesa
+            } else {
+                variants = preOpenerBiblioSala
+            }
+        } else if folded.contains("barra de un bar") || folded.contains("discoteca")
+                    || folded.contains("musica en directo") || folded.contains("música en directo")
+                    || folded.contains("pista de baile") || folded.contains("terraza nocturna")
+                    || folded.contains("zona reservada") {
+            if folded.contains("pista de baile") {
+                variants = preOpenerBarPista
+            } else if folded.contains("terraza nocturna") {
+                variants = preOpenerBarTerraza
+            } else if folded.contains("zona reservada") {
+                variants = preOpenerBarReservada
+            } else {
+                variants = preOpenerBarBarra
+            }
+        } else if folded.contains("cafeter") || folded.contains("cafe de barrio")
+                    || folded.contains("café de barrio") || folded.contains("terraza con luces")
+                    || folded.contains("cafeteria") || folded.contains("cafetería") {
+            if folded.contains("terraza") {
+                variants = preOpenerCafeTerraza
+            } else if folded.contains("rincon") || folded.contains("rincón") {
+                variants = preOpenerCafeRincon
+            } else if folded.contains("ventana") {
+                variants = preOpenerCafeVentana
+            } else if folded.contains("barra") {
+                variants = preOpenerCafeBarra
+            } else {
+                variants = preOpenerCafeEspecialidad
+            }
+        } else if folded.contains("galeria") || folded.contains("galería") {
+            variants = preOpenerGaleria
+        } else if folded.contains("libreria") || folded.contains("librería") {
+            variants = preOpenerLibreriaVieja
+        } else if folded.contains("mercadillo") || folded.contains("mercado") {
+            variants = preOpenerMercado
+        } else if folded.contains("plaza") {
+            variants = preOpenerPlaza
+        } else if folded.contains("autobus") || folded.contains("autobús") || folded.contains("parada") {
+            variants = preOpenerParadaBus
+        } else if folded.contains("escaparate") {
+            variants = preOpenerCalleEscaparates
+        } else if folded.contains("rio") || folded.contains("río") || folded.contains("paseo") {
+            variants = preOpenerPaseoRio
+        } else if folded.contains("ceramica") || folded.contains("cerámica") || folded.contains("taller") {
+            variants = preOpenerTallerCeramica
+        } else {
+            variants = preOpenerGeneric
+        }
+        return variants[stableIndex(seed + "|preopener", count: variants.count)]
+    }
+
     // MARK: - Seguimientos
 
     private static let followUps = [

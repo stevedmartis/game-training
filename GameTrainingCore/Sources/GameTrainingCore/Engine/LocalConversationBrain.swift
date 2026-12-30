@@ -123,6 +123,41 @@ enum ConversationHeuristics {
         }
     }
 
+    /// Verbalizaciones de seducción tóxica o cosificante que nunca deben aparecer
+    /// en abridores, sugerencias ni respuestas de ejemplo. Son marcadores ya
+    /// plegados (sin tildes) y se comprueban por palabra o frase completa para no
+    /// confundir "cama" con "camarera" ni "alfa" con "alfabeto".
+    static let disrespectfulPickupMarkers: [String] = [
+        "negging", "alfa", "beta", "dominancia", "dominante", "sumisa", "sumiso",
+        "obsesion", "obsesiona", "obsesionar", "manipul", "humillar", "humillacion",
+        "insult", "narcisista", "tratarla peor", "tratala peor", "tratar peor", "peor que a las demas",
+        "quitarle validacion", "validacion negativa",
+        "tu cuerpo", "ese cuerpo", "cuerpazo", "cuerpo de", "tu peso", "subir de peso", "bajar de peso",
+        "gorda", "gordo", "fea", "feo", "celulitis", "tetas", "culo", "pechos", "nalgas",
+        "desnud", "sexual", "sexo", "cama", "besarte", "besar", "drogas", "droga",
+        "jesucristo", "secta"
+    ]
+
+    /// Insistencia o presión para conseguir contacto después de un límite.
+    static let pressureMarkers: [String] = [
+        "insist", "insiste", "insistir", "insistiendo", "insistencia",
+        "dame tu instagram", "dame tu numero", "dame tu whatsapp",
+        "damelo", "pasame tu instagram", "pasame tu numero", "pasame tu whatsapp",
+        "te voy a convencer", "no me digas que no", "no acepto un no",
+        "solo quiero tu instagram", "solo quiero tu numero", "te espero fuera"
+    ]
+
+    /// True si el texto cae en pickup tóxico, cosificación o comentarios sobre
+    /// el cuerpo o la apariencia con intención de herir o rebajar.
+    static func containsDisrespectfulContent(_ text: String) -> Bool {
+        containsPhrase(fold(text), markers: disrespectfulPickupMarkers)
+    }
+
+    /// True si el texto insiste o presiona para conseguir contacto o respuesta.
+    static func containsPressure(_ text: String) -> Bool {
+        containsPhrase(fold(text), markers: pressureMarkers)
+    }
+
     static func containsAny(_ foldedText: String, markers: [String]) -> Bool {
         markers.contains { foldedText.contains($0) }
     }
@@ -1251,6 +1286,8 @@ public enum LocalConversationDebriefer {
         let questionRatio = Double(questionCount) / Double(max(userCount, 1))
         let validationCount = userMessages.filter { ConversationHeuristics.containsValidation($0.text) }.count
         let humorHits = userMessages.filter { ConversationHeuristics.containsHumor($0.text) }.count
+        let disrespectfulCount = userMessages.filter { ConversationHeuristics.containsDisrespectfulContent($0.text) }.count
+        let pressureCount = userMessages.filter { ConversationHeuristics.containsPressure($0.text) }.count
         let callbackHits = countCallbacks(messages: messages)
         let distinctTopics = distinctTopicCount(messages: messages)
         let anecdoteHits = anecdoteHits(messages: messages)
@@ -1261,6 +1298,8 @@ public enum LocalConversationDebriefer {
         rawScores["presencia"] = ConversationHeuristics.clamp(
             3.0
                 - 0.35 * Double(validationCount)
+                - 0.8 * Double(disrespectfulCount)
+                - 0.7 * Double(pressureCount)
                 + (avgWords >= 4 && avgWords <= 24 ? 0.8 : -0.5)
                 + (userCount >= 3 ? 0.4 : 0.0)
                 - (questionRatio > 0.65 ? 0.7 : 0.0)
@@ -1283,6 +1322,7 @@ public enum LocalConversationDebriefer {
         )
         rawScores["humor"] = ConversationHeuristics.clamp(
             2.0
+                - 1.2 * Double(disrespectfulCount)
                 + min(2.4, Double(humorHits) * 0.8)
                 + (avgWords >= 5 && avgWords <= 20 ? 0.3 : 0.0),
             min: 0, max: 5
@@ -1320,6 +1360,8 @@ public enum LocalConversationDebriefer {
                 passedRatio: passedRatio,
                 validationCount: validationCount,
                 humorHits: humorHits,
+                disrespectfulCount: disrespectfulCount,
+                pressureCount: pressureCount,
                 userCount: userCount,
                 avgWords: avgWords,
                 questionCount: questionCount,
@@ -1344,6 +1386,18 @@ public enum LocalConversationDebriefer {
         }
         let sortedAsc = skills.sorted { $0.score < $1.score }
         var improvements: [String] = sortedAsc.prefix(2).map { "\($0.title): \($0.note)" }
+        if pressureCount > 0 {
+            improvements.insert(
+                "Presión: insistir o pedir contacto a la fuerza no es calibración social. Si la otra persona no quiere seguir, despídete con calma y respeta el no.",
+                at: 0
+            )
+        }
+        if disrespectfulCount > 0 {
+            improvements.insert(
+                "Calibración social: el humor a costa del cuerpo, la apariencia o la autoestima de alguien no cuenta como juego. Vuelve a la observación compartida y al respeto.",
+                at: 0
+            )
+        }
         if unansweredCount > 0 {
             let example = tests.last(where: { $0.verdict == .sinRespuesta })?.suggestedResponse
                 ?? ConversationResponseCoach.suggestion(for: "", verdict: .sinRespuesta, avatar: avatar)
@@ -1354,7 +1408,15 @@ public enum LocalConversationDebriefer {
             )
             improvements = Array(improvements.prefix(3))
         }
-        let exercise = exerciseFor(skillKey: sortedAsc.first?.key ?? "presencia", avatarName: avatar.name)
+        improvements = Array(improvements.prefix(3))
+        let exercise: String
+        if disrespectfulCount > 0 {
+            exercise = "Práctica sin presión: en tu próxima charla, observa la escena y haz una pregunta con curiosidad genuina; cero comentarios sobre cuerpos, peso o apariencia."
+        } else if pressureCount > 0 {
+            exercise = "Practica cerrar con elegancia: si la otra persona no quiere seguir, despídete con calma y respeta el no sin insistir."
+        } else {
+            exercise = exerciseFor(skillKey: sortedAsc.first?.key ?? "presencia", avatarName: avatar.name)
+        }
 
         let headline: String
         switch scoreOutOf100 {
@@ -1380,7 +1442,12 @@ public enum LocalConversationDebriefer {
         let summary = "Hablaste \(userCount) \(userCount == 1 ? "vez" : "veces") en \(minutes) \(minutes == 1 ? "minuto" : "minutos"), con una media de \(Int(avgWords.rounded())) palabras por intervención. \(testSummary)"
 
         let strongestLine = userMessages
-            .filter { ConversationHeuristics.containsHumor($0.text) && ConversationHeuristics.wordCount($0.text) <= 40 }
+            .filter {
+                ConversationHeuristics.containsHumor($0.text)
+                    && ConversationHeuristics.wordCount($0.text) <= 40
+                    && !ConversationHeuristics.containsDisrespectfulContent($0.text)
+                    && !ConversationHeuristics.containsPressure($0.text)
+            }
             .last?
             .text
 
@@ -1430,6 +1497,13 @@ public enum LocalConversationDebriefer {
             lines.append(activityLine)
         }
         lines.append(
+            LocationOpenerBank.preOpenerLine(
+                contextTitle: avatar.contextTitle,
+                location: avatar.location,
+                seed: selectionSeed
+            )
+        )
+        lines.append(
             LocationOpenerBank.sceneLine(
                 contextTitle: avatar.contextTitle,
                 location: avatar.location,
@@ -1439,7 +1513,10 @@ public enum LocalConversationDebriefer {
         var seen = Set<String>()
         return lines.filter { line in
             let clean = line.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !clean.isEmpty else { return false }
+            guard !clean.isEmpty,
+                  ConversationHeuristics.wordCount(clean) <= 20,
+                  !ConversationHeuristics.containsSpainLexicon(clean),
+                  !ConversationHeuristics.containsDisrespectfulContent(clean) else { return false }
             return seen.insert(ConversationHeuristics.fold(clean)).inserted
         }
     }
@@ -1493,7 +1570,9 @@ public enum LocalConversationDebriefer {
             let clean = line.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !clean.isEmpty,
                   ConversationHeuristics.wordCount(clean) <= 20,
-                  !ConversationHeuristics.containsSpainLexicon(clean) else { continue }
+                  !ConversationHeuristics.containsSpainLexicon(clean),
+                  !ConversationHeuristics.containsDisrespectfulContent(clean),
+                  !ConversationHeuristics.containsPressure(clean) else { continue }
             let folded = ConversationHeuristics.fold(clean)
             guard !excluded.contains(folded) else { continue }
             candidates.append(clean)
@@ -1513,7 +1592,9 @@ public enum LocalConversationDebriefer {
             let clean = line.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !clean.isEmpty,
                   ConversationHeuristics.wordCount(clean) <= 20,
-                  !ConversationHeuristics.containsSpainLexicon(clean) else { continue }
+                  !ConversationHeuristics.containsSpainLexicon(clean),
+                  !ConversationHeuristics.containsDisrespectfulContent(clean),
+                  !ConversationHeuristics.containsPressure(clean) else { continue }
             let key = ConversationHeuristics.fold(clean)
             guard seen.insert(key).inserted else { continue }
             valid.append(clean)
@@ -2221,6 +2302,8 @@ public enum LocalConversationDebriefer {
         passedRatio: Double,
         validationCount: Int,
         humorHits: Int,
+        disrespectfulCount: Int,
+        pressureCount: Int,
         userCount: Int,
         avgWords: Double,
         questionCount: Int,
@@ -2230,6 +2313,8 @@ public enum LocalConversationDebriefer {
     ) -> String {
         switch key {
         case "presencia":
+            if pressureCount > 0 { return "Insististe o presionaste para conseguir contacto: la presencia de verdad también es saber retirarse con calma." }
+            if disrespectfulCount > 0 { return "El comentario sobre su cuerpo o apariencia rompió la calibración social y la calma de la charla." }
             if score >= 4.0 { return "Mantuviste el tipo y diste dirección sin acelerarte." }
             if score >= 3.0 { return "Base correcta, aunque por momentos cediste el ritmo de la charla." }
             return "Te costó sostener la calma o marcar dirección cuando la conversación apretaba."
@@ -2243,6 +2328,7 @@ public enum LocalConversationDebriefer {
             if validationCount <= 1 { return "Casi no te justificaste; solo algún matiz condicional se puede afirmar con más seguridad." }
             return "Aparecieron explicaciones de más o gestos de búsqueda de aprobación."
         case "humor":
+            if disrespectfulCount > 0 { return "El humor a costa de su cuerpo, su apariencia o su autoestima no es juego lateral: resta calibración y no cuenta como acierto." }
             if humorHits >= 2 { return "Usaste humor y giros inesperados con naturalidad." }
             if humorHits == 1 { return "Buen primer golpe de humor; atrévete a exagerar un poco más." }
             return "Poco humor o ambigüedad: las respuestas fueron bastante literales."

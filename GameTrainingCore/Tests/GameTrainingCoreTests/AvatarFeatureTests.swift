@@ -447,6 +447,23 @@ final class AvatarDebriefTests: XCTestCase {
         XCTAssertTrue(prompt.contains("\"suggestedOpeners\""))
         XCTAssertTrue(prompt.contains("NAYELI:"))
         XCTAssertFalse(prompt.contains("ARRIANE:"))
+        XCTAssertTrue(prompt.contains("Calibración social"))
+        XCTAssertTrue(prompt.contains("sin presión de resultado"))
+        XCTAssertTrue(prompt.contains("no vengo a venderte nada"))
+        XCTAssertTrue(prompt.contains("Prohibido: comentarios sobre el cuerpo"))
+    }
+
+    func testSystemPromptIncludesSocialCalibrationGuardrails() {
+        let prompt = ArrianePersona.systemInstruction(
+            mode: .libre,
+            difficulty: .calida,
+            memory: .empty,
+            avatar: AvatarCatalog.nayeli
+        )
+        XCTAssertTrue(prompt.contains("Calibración social"))
+        XCTAssertTrue(prompt.contains("negging"))
+        XCTAssertTrue(prompt.contains("Si el usuario insiste después de un no"))
+        XCTAssertTrue(prompt.contains("Reírse con alguien no es reírse de alguien"))
     }
 
     func testLocalSuggestedOpenersAreShortSituationalAndSkipUsedOpener() {
@@ -530,7 +547,9 @@ final class AvatarDebriefTests: XCTestCase {
             "Esa forma de caminar venía incluida con el outfit",
             "Menudo outfit llevas hoy, ¿eh?",
             "Esto es un abridor deliberadamente larguísimo que no debería pasar el filtro porque tiene muchísimas palabras de más y no se lo quiero enseñar a nadie nunca",
-            "No ando vendiendo nada, pero esa cara de no haber dormido merece una explicación"
+            "No ando vendiendo nada, pero esa cara de no haber dormido merece una explicación",
+            "Con ese cuerpo seguro que estás desesperada por salir conmigo",
+            "Dame tu instagram insistiendo hasta que digas que sí"
           ],
           "strengths": ["A"],
           "improvements": ["B"],
@@ -577,6 +596,9 @@ final class AvatarDebriefTests: XCTestCase {
         XCTAssertEqual(debrief.suggestedOpeners.first, "Esa forma de caminar venía incluida con el outfit")
         XCTAssertTrue(debrief.suggestedOpeners.contains("No ando vendiendo nada, pero esa cara de no haber dormido merece una explicación"))
         XCTAssertFalse(debrief.suggestedOpeners.contains(where: { $0.contains("Menudo") || $0.contains("deliberadamente") }))
+        XCTAssertFalse(debrief.suggestedOpeners.contains(where: {
+            ConversationHeuristics.containsDisrespectfulContent($0) || ConversationHeuristics.containsPressure($0)
+        }))
 
         // El prompt enviado a la IA incluye el contexto del avatar y pide abridores.
         let body = MockDebriefURLProtocol.capturedRequests.first.flatMap { request -> String? in
@@ -937,10 +959,16 @@ final class AvatarCallSceneTests: XCTestCase {
                         "Situacionales repetidos en \(member.name)"
                     )
                     XCTAssertFalse(situational.contains { $0.contains("Te vi") })
+                    XCTAssertTrue(
+                        situational.contains(where: { ConversationHeuristics.fold($0).hasPrefix("no vengo a") }),
+                        "\(location.name) / \(member.name) debe incluir un preabridor limpio"
+                    )
                     for line in situational {
                         let folded = ConversationHeuristics.fold(line)
                         XCTAssertLessThanOrEqual(ConversationHeuristics.wordCount(line), 20, line)
                         XCTAssertFalse(ConversationHeuristics.containsSpainLexicon(line), line)
+                        XCTAssertFalse(ConversationHeuristics.containsDisrespectfulContent(line), line)
+                        XCTAssertFalse(ConversationHeuristics.containsPressure(line), line)
                         XCTAssertFalse(line.contains(member.outfit), "No debe leer la ropa literal: \(line)")
                         XCTAssertFalse(line.contains(member.activity), "No debe leer la actividad literal: \(line)")
                         XCTAssertFalse(line.contains(member.contextTitle), "No debe citar el contexto literal: \(line)")
