@@ -14,6 +14,24 @@ struct EncounterApproachView: View {
         CGFloat(remainingSeconds) / CGFloat(totalSeconds)
     }
 
+    /// Los encuentros de lugar son efímeros; los personajes propios que viven
+    /// en un lugar muestran ese lugar como distintivo.
+    private var isEphemeralEncounter: Bool {
+        avatar.origin == .locationEncounter && viewModel.contact(for: avatar.id) == nil
+    }
+
+    private var approachBadgeText: String {
+        if isEphemeralEncounter { return "ENCUENTRO EFÍMERO" }
+        if let location = viewModel.location(id: avatar.locationID ?? "") {
+            return "EN \(location.name.uppercased())"
+        }
+        return "PERSONAJE PROPIO"
+    }
+
+    private var approachBadgeTint: Color {
+        isEphemeralEncounter ? StudioUI.amberGold : StudioUI.accentCyan
+    }
+
     var body: some View {
         ZStack {
             StudioUI.sheetBackground.ignoresSafeArea()
@@ -111,14 +129,14 @@ struct EncounterApproachView: View {
                     .font(.system(size: 27, weight: .black, design: .rounded))
                     .foregroundColor(StudioUI.primaryWhite)
                 HStack(spacing: 6) {
-                    Text("ENCUENTRO EFÍMERO")
+                    Text(approachBadgeText)
                         .font(.system(size: 8.5, weight: .black, design: .monospaced))
                         .tracking(0.8)
-                        .foregroundColor(StudioUI.amberGold)
+                        .foregroundColor(approachBadgeTint)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
-                        .background(Capsule().fill(StudioUI.amberGold.opacity(0.14)))
-                        .overlay(Capsule().stroke(StudioUI.amberGold.opacity(0.28), lineWidth: 1))
+                        .background(Capsule().fill(approachBadgeTint.opacity(0.14)))
+                        .overlay(Capsule().stroke(approachBadgeTint.opacity(0.28), lineWidth: 1))
                     Text("Acercándote… \(remainingSeconds)")
                         .font(.system(size: 11.5, weight: .bold, design: .monospaced))
                         .foregroundColor(StudioUI.secondaryWhite)

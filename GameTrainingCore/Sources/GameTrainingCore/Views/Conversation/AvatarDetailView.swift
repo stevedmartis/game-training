@@ -19,7 +19,7 @@ struct AvatarDetailView: View {
     private var isContact: Bool { avatar.origin == .contact || contactRecord != nil }
     private var isEncounter: Bool { avatar.origin == .locationEncounter && !isContact }
     private var locationName: String {
-        LocationCatalog.location(id: avatar.locationID ?? "")?.name ?? "un lugar"
+        viewModel.location(id: avatar.locationID ?? "")?.name ?? "un lugar"
     }
 
     var body: some View {

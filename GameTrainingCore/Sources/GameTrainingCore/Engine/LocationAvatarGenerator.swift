@@ -44,6 +44,15 @@ public enum LocationAvatarGenerator {
     ) -> LocationCast {
         var rng = SeededGenerator(visitID: visitID, salt: location.id)
 
+        // Un lugar propio (sin catálogo de arquetipos ni nombres) no genera cast efímero.
+        guard location.maxCast > 0,
+              !location.names.isEmpty,
+              !location.archetypes.isEmpty,
+              !location.outfits.isEmpty,
+              !location.palettes.isEmpty else {
+            return LocationCast(id: visitID, locationID: location.id, createdAt: now, members: [])
+        }
+
         let minCast = max(1, location.minCast)
         let maxCast = max(minCast, location.maxCast)
         let count = Int.random(in: minCast...maxCast, using: &rng)

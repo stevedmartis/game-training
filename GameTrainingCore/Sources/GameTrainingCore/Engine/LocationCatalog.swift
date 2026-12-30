@@ -26,6 +26,38 @@ public enum LocationCatalog {
         all.first { $0.id == id }
     }
 
+    /// Prefijo de los lugares creados por el usuario.
+    public static let customIDPrefix = "custom-place-"
+
+    /// Crea un lugar propio mínimo (sin cast efímero) donde viven los personajes
+    /// que el usuario asocia a él desde el formulario de conversación propia.
+    public static func customLocation(
+        name: String,
+        tagline: String,
+        iconName: String,
+        accent: AvatarColor,
+        accentSecondary: AvatarColor
+    ) -> LocationDefinition {
+        LocationDefinition(
+            id: "\(customIDPrefix)\(UUID().uuidString.lowercased())",
+            name: name,
+            tagline: tagline,
+            iconName: iconName,
+            minCast: 0,
+            maxCast: 0,
+            accent: accent,
+            accentSecondary: accentSecondary,
+            subScenes: [],
+            archetypes: [],
+            names: [],
+            outfits: [],
+            accessories: [],
+            palettes: [],
+            ages: [],
+            isCustom: true
+        )
+    }
+
     // MARK: - Gimnasio
 
     public static let gimnasio = LocationDefinition(

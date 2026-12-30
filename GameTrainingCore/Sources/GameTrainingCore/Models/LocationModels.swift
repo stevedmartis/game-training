@@ -17,7 +17,7 @@ public enum AvatarOrigin: String, Codable, Sendable, Hashable {
 // MARK: - Definición de un lugar
 
 /// Una subescena concreta dentro de un lugar (zona de pesas, barra, sala de lectura...).
-public struct LocationSubScene: Identifiable, Sendable, Equatable, Hashable {
+public struct LocationSubScene: Identifiable, Codable, Sendable, Equatable, Hashable {
     public let id: String
     public let title: String
     /// Descripción del lugar que se inyecta en el perfil del avatar.
@@ -35,7 +35,7 @@ public struct LocationSubScene: Identifiable, Sendable, Equatable, Hashable {
 
 /// Arquetipo de persona que se puede encontrar en un lugar: ocupación, carácter,
 /// actividades, saludos y abridores propios.
-public struct LocationArchetype: Identifiable, Sendable, Equatable, Hashable {
+public struct LocationArchetype: Identifiable, Codable, Sendable, Equatable, Hashable {
     public let id: String
     public let title: String
     public let personality: String
@@ -65,7 +65,7 @@ public struct LocationArchetype: Identifiable, Sendable, Equatable, Hashable {
 
 /// Catálogo completo de un lugar: subescenas, arquetipos, nombres, ropa,
 /// accesorios, paletas y número de personas por visita.
-public struct LocationDefinition: Identifiable, Sendable, Equatable, Hashable {
+public struct LocationDefinition: Identifiable, Codable, Sendable, Equatable, Hashable {
     public let id: String
     public let name: String
     public let tagline: String
@@ -81,6 +81,8 @@ public struct LocationDefinition: Identifiable, Sendable, Equatable, Hashable {
     public let accessories: [AvatarAccessory]
     public let palettes: [AvatarPalette]
     public let ages: [Int]
+    /// `true` para lugares creados por el usuario (sin cast efímero generado).
+    public let isCustom: Bool
 
     public init(
         id: String,
@@ -97,7 +99,8 @@ public struct LocationDefinition: Identifiable, Sendable, Equatable, Hashable {
         outfits: [String],
         accessories: [AvatarAccessory],
         palettes: [AvatarPalette],
-        ages: [Int] = [18, 19, 20, 21, 22, 23, 24, 25]
+        ages: [Int] = [18, 19, 20, 21, 22, 23, 24, 25],
+        isCustom: Bool = false
     ) {
         self.id = id
         self.name = name
@@ -114,11 +117,13 @@ public struct LocationDefinition: Identifiable, Sendable, Equatable, Hashable {
         self.accessories = accessories
         self.palettes = palettes
         self.ages = ages
+        self.isCustom = isCustom
     }
 
     /// Texto breve para la tarjeta del lobby, por ejemplo «3–4 personas».
     public var castHint: String {
-        minCast == maxCast ? "\(minCast) personas" : "\(minCast)–\(maxCast) personas"
+        if isCustom { return "Lugar propio" }
+        return minCast == maxCast ? "\(minCast) personas" : "\(minCast)–\(maxCast) personas"
     }
 }
 

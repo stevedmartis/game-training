@@ -74,6 +74,8 @@ public final class ConversationViewModel: ObservableObject {
     @Published public private(set) var selectedAvatarID: String = AvatarCatalog.arrianeID
 
     // MARK: Lugares, cast efímero y contactos
+    /// Lugares propios creados por el usuario (persistentes, sin cast efímero).
+    @Published public private(set) var customLocations: [LocationDefinition] = []
     /// Contactos guardados: encuentros de lugar que consiguieron Instagram y se guardaron.
     @Published public private(set) var contacts: [ContactRecord] = []
     /// Lugar abierto en el lobby (nil si estamos en la vista principal).
@@ -86,6 +88,30 @@ public final class ConversationViewModel: ObservableObject {
     /// Avatares de serie (Ariane primero) y los creados por el usuario.
     public var avatars: [AvatarProfile] {
         AvatarCatalog.builtInAvatars + customAvatars
+    }
+
+    /// Todos los lugares disponibles: los cinco de serie y los creados por el usuario.
+    public var allLocations: [LocationDefinition] {
+        LocationCatalog.all + customLocations
+    }
+
+    /// Resuelve un lugar (de serie o propio) por su id.
+    public func location(id: String) -> LocationDefinition? {
+        allLocations.first { $0.id == id } ?? LocationCatalog.location(id: id)
+    }
+
+    /// Personajes propios asociados a un lugar (se muestran como cards dentro de él).
+    public func residents(in locationID: String) -> [AvatarProfile] {
+        customAvatars.filter { $0.locationID == locationID }
+    }
+
+    /// Texto breve de la tarjeta del lugar: aforo del cast o nº de personajes propios.
+    public func locationHint(for location: LocationDefinition) -> String {
+        if location.isCustom {
+            let count = residents(in: location.id).count
+            return count == 0 ? "Lugar propio" : "\(count) \(count == 1 ? "persona" : "personas")"
+        }
+        return location.castHint
     }
 
     /// Miembros del cast efímero de la visita actual (vacío si no hay lugar abierto).
@@ -157,6 +183,7 @@ public final class ConversationViewModel: ObservableObject {
     private let preferences: UserDefaults
     private let avatarStore: AvatarStore
     private let contactStore: ContactStore
+    private let locationStore: LocationStore
     private let director = ConversationDirector()
 
     private var sessionToken = UUID()
@@ -191,7 +218,8 @@ public final class ConversationViewModel: ObservableObject {
         speechDraftRecognizer: SpeechDraftRecognizer? = nil,
         preferences: UserDefaults = .standard,
         avatarStore: AvatarStore = .shared,
-        contactStore: ContactStore = .shared
+        contactStore: ContactStore = .shared,
+        locationStore: LocationStore = .shared
     ) {
         self.store = store
         self.aiService = aiService
@@ -202,9 +230,11 @@ public final class ConversationViewModel: ObservableObject {
         self.preferences = preferences
         self.avatarStore = avatarStore
         self.contactStore = contactStore
+        self.locationStore = locationStore
 
         loadPreferences()
         customAvatars = avatarStore.loadCustomAvatars()
+        customLocations = locationStore.loadCustomLocations()
         contacts = contactStore.loadContacts()
         let storedAvatarID = avatarStore.selectedAvatarID
         let availableIDs = Set(
@@ -302,10 +332,13 @@ public final class ConversationViewModel: ObservableObject {
     }
 
     @discardableResult
-    public func addCustomAvatar(_ profile: AvatarProfile) -> AvatarProfile {
+    public func addCustomAvatar(_ profile: AvatarProfile, locationID: String? = nil) -> AvatarProfile {
         var sanitized = profile
         if sanitized.age < 18 {
             sanitized = sanitized.withAge(18)
+        }
+        if let locationID, sanitized.locationID != locationID {
+            sanitized = sanitized.withLocationID(locationID)
         }
         customAvatars = avatarStore.add(sanitized)
         selectAvatar(id: sanitized.id)
@@ -323,12 +356,57 @@ public final class ConversationViewModel: ObservableObject {
         refreshHistory()
     }
 
+    /// Crea y persiste un lugar propio para las conversaciones del usuario.
+    @discardableResult
+    public func addCustomLocation(
+        name: String,
+        tagline: String,
+        iconName: String,
+        accent: AvatarColor,
+        accentSecondary: AvatarColor
+    ) -> LocationDefinition {
+        let cleanName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanTagline = tagline.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanIcon = iconName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let location = LocationCatalog.customLocation(
+            name: cleanName.isEmpty ? "Mi lugar" : cleanName,
+            tagline: cleanTagline.isEmpty ? "Un lugar propio para conversar." : cleanTagline,
+            iconName: cleanIcon.isEmpty ? "mappin.and.ellipse" : cleanIcon,
+            accent: accent,
+            accentSecondary: accentSecondary
+        )
+        customLocations = locationStore.add(location)
+        GameLogger.conversation("🏠 Lugar propio creado: \(location.name) (\(location.id)).")
+        return location
+    }
+
+    /// Elimina un lugar propio del store (no se borran los avatares asociados).
+    public func deleteCustomLocation(id: String) {
+        guard phase == .idle else { return }
+        guard customLocations.contains(where: { $0.id == id }) else { return }
+        customLocations = locationStore.delete(id: id)
+        if currentLocation?.id == id {
+            currentLocation = nil
+            currentCast = nil
+        }
+    }
+
     // MARK: - Lugares, cast efímero y contactos
 
     /// Entra en un lugar: genera un cast efímero nuevo (3–5 adultos) y lo muestra.
     /// Volver a entrar en el mismo lugar genera otro cast distinto.
     public func enterLocation(_ location: LocationDefinition) {
         guard phase == .idle else { return }
+        if location.isCustom {
+            // Los lugares propios no generan cast efímero: solo viven en ellos
+            // los personajes que el usuario ha creado para ese lugar.
+            currentLocation = location
+            currentCast = LocationCast(locationID: location.id, members: [])
+            lastPromotedContact = nil
+            let count = residents(in: location.id).count
+            GameLogger.conversation("📍 Entrando a \(location.name): lugar propio con \(count) personajes.")
+            return
+        }
         let previousCastNames = Set((currentCast?.members ?? []).map { $0.name.lowercased() })
         let excluded = Set(knownAvatars.map { $0.name.lowercased() }).union(previousCastNames)
         let cast = LocationAvatarGenerator.generateCast(
@@ -375,7 +453,11 @@ public final class ConversationViewModel: ObservableObject {
         durationSeconds: Int? = nil
     ) {
         guard phase == .idle || phase == .debrief else { return }
-        guard encounterAvatars.contains(where: { $0.id == avatarID }) else { return }
+        let isCastMember = encounterAvatars.contains { $0.id == avatarID }
+        let isResident = currentLocation.map { location in
+            residents(in: location.id).contains { $0.id == avatarID }
+        } ?? false
+        guard isCastMember || isResident else { return }
         if selectedAvatarID != avatarID {
             selectAvatar(id: avatarID)
         }
@@ -1357,6 +1439,9 @@ public final class ConversationViewModel: ObservableObject {
         avatarStore.selectedAvatarID = AvatarCatalog.arrianeID
         selectedAvatarID = AvatarCatalog.arrianeID
         customAvatars = avatarStore.loadCustomAvatars()
+        // Los lugares y avatares propios son contenido del usuario: se conservan
+        // (sin sesiones ni memoria) para que sus personajes sigan teniendo lugar.
+        customLocations = locationStore.loadCustomLocations()
 
         // Preferencias por defecto de una instalación nueva.
         mode = .libre

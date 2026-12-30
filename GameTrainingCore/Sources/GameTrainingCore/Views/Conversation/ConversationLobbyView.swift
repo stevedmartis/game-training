@@ -9,6 +9,8 @@ public struct ConversationLobbyView: View {
     @State private var detailAvatar: AvatarProfile?
     @State private var activeLocation: LocationDefinition?
     @State private var showContactsSheet = false
+    @State private var showCreateConversation = false
+    @State private var pendingCreatedLocation: LocationDefinition?
 
     public init(viewModel: ConversationViewModel) {
         self.viewModel = viewModel
@@ -22,6 +24,7 @@ public struct ConversationLobbyView: View {
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 18) {
                         intro
+                        createConversationCard
                         lugaresSection
                             .id("lugares")
                         contactosSection
@@ -53,6 +56,16 @@ public struct ConversationLobbyView: View {
         .sheet(isPresented: $showContactsSheet) {
             ContactsSheetView(viewModel: viewModel)
         }
+        .sheet(isPresented: $showCreateConversation, onDismiss: {
+            if let created = pendingCreatedLocation {
+                pendingCreatedLocation = nil
+                activeLocation = created
+            }
+        }) {
+            CreateConversationView(viewModel: viewModel) { location in
+                pendingCreatedLocation = location
+            }
+        }
     }
 
     // MARK: Intro
@@ -62,7 +75,7 @@ public struct ConversationLobbyView: View {
             Text("Elige a quién conocer")
                 .font(.system(size: 28, weight: .black, design: .rounded))
                 .foregroundColor(StudioUI.primaryWhite)
-            Text("Entra a un lugar y conoce gente nueva. Si consigues su Instagram y guardas la sesión, se queda como contacto.")
+            Text("Entra a un lugar y conoce gente nueva, o crea tu propia conversación con lugar, personaje y contexto.")
                 .font(.system(size: 13, weight: .medium, design: .rounded))
                 .foregroundColor(StudioUI.secondaryWhite)
                 .fixedSize(horizontal: false, vertical: true)
@@ -70,13 +83,50 @@ public struct ConversationLobbyView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    // MARK: Crear conversación propia
+
+    private var createConversationCard: some View {
+        Button(action: { showCreateConversation = true }) {
+            HStack(spacing: 12) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(Color.white.opacity(0.08))
+                        .frame(width: 46, height: 46)
+                    Image(systemName: "plus.bubble.fill")
+                        .font(.system(size: 18, weight: .bold))
+                        .foregroundColor(StudioUI.primaryWhite)
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Crear conversación propia")
+                        .font(.system(size: 15, weight: .black, design: .rounded))
+                        .foregroundColor(StudioUI.primaryWhite)
+                    Text("Elige un lugar o crea uno nuevo, define el personaje y su contexto. Quedará como una card dentro del lugar.")
+                        .font(.system(size: 11, weight: .medium, design: .rounded))
+                        .foregroundColor(StudioUI.secondaryWhite)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .multilineTextAlignment(.leading)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .black))
+                    .foregroundColor(StudioUI.mutedWhite)
+            }
+            .padding(13)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(StudioUI.cardSurface))
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(StudioUI.selectedBorder.opacity(0.35), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Crear conversación propia. Elige lugar o crea uno nuevo, define el personaje y su contexto.")
+    }
+
     // MARK: Lugares
 
     private var lugaresSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            sectionTitle("LUGARES", subtitle: "Entra y conoce a 3–5 personas nuevas. El cast cambia en cada visita.")
+            sectionTitle("LUGARES", subtitle: "Entra y conoce a 3–5 personas nuevas. También están tus lugares con personajes propios.")
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-                ForEach(LocationCatalog.all) { location in
+                ForEach(viewModel.allLocations) { location in
                     locationCard(location)
                 }
             }
@@ -96,7 +146,7 @@ public struct ConversationLobbyView: View {
                             .foregroundColor(location.accent.color)
                     }
                     Spacer(minLength: 0)
-                    Text(location.castHint)
+                    Text(viewModel.locationHint(for: location))
                         .font(.system(size: 8.5, weight: .black, design: .monospaced))
                         .foregroundColor(StudioUI.secondaryWhite)
                         .padding(.horizontal, 6)
@@ -139,7 +189,7 @@ public struct ConversationLobbyView: View {
             )
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Entrar a \(location.name). \(location.castHint).")
+        .accessibilityLabel("Entrar a \(location.name). \(viewModel.locationHint(for: location)).")
     }
 
     // MARK: Contactos

@@ -507,12 +507,14 @@ final class LocationConversationFlowTests: XCTestCase {
         let store = ConversationStore(defaults: defaults)
         let avatarStore = AvatarStore(defaults: defaults)
         let contactStore = ContactStore(defaults: defaults)
+        let locationStore = LocationStore(defaults: defaults)
         let viewModel = ConversationViewModel(
             store: store,
             aiService: ArrianeAIService(apiKeyProvider: { "" }),
             preferences: defaults,
             avatarStore: avatarStore,
-            contactStore: contactStore
+            contactStore: contactStore,
+            locationStore: locationStore
         )
         return (viewModel, defaults, store, avatarStore, contactStore)
     }
@@ -895,7 +897,8 @@ final class LocationConversationFlowTests: XCTestCase {
             aiService: ArrianeAIService(apiKeyProvider: { "" }),
             preferences: defaults,
             avatarStore: avatarStore,
-            contactStore: contactStore
+            contactStore: contactStore,
+            locationStore: LocationStore(defaults: defaults)
         )
         XCTAssertEqual(fresh.selectedAvatarID, saved.avatarID)
         XCTAssertEqual(fresh.contacts.count, 1)
@@ -929,5 +932,176 @@ final class LocationConversationFlowTests: XCTestCase {
         // Los avatares personalizados se conservan como personajes, sin interacción.
         XCTAssertTrue(fresh.avatars.contains { $0.id == custom.id })
         XCTAssertTrue(avatarStore.loadCustomAvatars().contains { $0.id == custom.id })
+    }
+
+    // MARK: - Conversaciones propias
+
+    private func makeCustomProfile(
+        locationID: String?,
+        name: String = "Alondra",
+        contextTitle: String = "Cafetería · mesa junto a la ventana"
+    ) -> AvatarProfile {
+        AvatarProfile(
+            id: "custom-\(UUID().uuidString.lowercased())",
+            name: name,
+            age: 23,
+            occupation: "Estudiante de cerámica",
+            personality: "Curiosa, directa y con humor propio.",
+            contextTitle: contextTitle,
+            location: "una cafetería de barrio con mesas de madera y música suave",
+            activity: "dibujando en una libreta mientras espera su pedido",
+            outfit: "un jersey de punto color arena y vaqueros claros",
+            situation: "Estáis en la cafetería y surge una charla inesperada.",
+            greetingLines: ["¿Siempre apareces por aquí o es la primera vez?"],
+            sampleOpeners: [],
+            palette: .coral,
+            accessory: .glasses,
+            voiceName: "Kore",
+            isBuiltIn: false,
+            origin: .custom,
+            locationID: locationID
+        )
+    }
+
+    func testCustomLocationPersistsAndAppearsInLobbyCatalog() throws {
+        let (viewModel, defaults, store, avatarStore, contactStore) = try makeViewModel()
+        XCTAssertEqual(viewModel.allLocations.map(\.id), LocationCatalog.all.map(\.id))
+
+        let place = viewModel.addCustomLocation(
+            name: "Taller de cerámica",
+            tagline: "Torno, barro y buena charla",
+            iconName: "leaf.fill",
+            accent: AvatarPalette.coral.accent,
+            accentSecondary: AvatarPalette.coral.accentSecondary
+        )
+
+        XCTAssertTrue(place.isCustom)
+        XCTAssertTrue(place.id.hasPrefix(LocationCatalog.customIDPrefix))
+        XCTAssertEqual(place.name, "Taller de cerámica")
+        XCTAssertEqual(place.tagline, "Torno, barro y buena charla")
+        XCTAssertEqual(place.castHint, "Lugar propio")
+        XCTAssertEqual(LocationCatalog.all.count, 5, "El catálogo de serie sigue teniendo cinco lugares")
+        XCTAssertEqual(viewModel.allLocations.count, 6)
+        XCTAssertEqual(viewModel.allLocations.last?.id, place.id)
+        XCTAssertEqual(viewModel.location(id: place.id)?.name, "Taller de cerámica")
+        XCTAssertEqual(viewModel.locationHint(for: place), "Lugar propio")
+        XCTAssertEqual(LocationStore(defaults: defaults).loadCustomLocations().map(\.id), [place.id])
+
+        let reloaded = ConversationViewModel(
+            store: store,
+            aiService: ArrianeAIService(apiKeyProvider: { "" }),
+            preferences: defaults,
+            avatarStore: avatarStore,
+            contactStore: contactStore,
+            locationStore: LocationStore(defaults: defaults)
+        )
+        XCTAssertEqual(reloaded.customLocations.map(\.id), [place.id])
+        XCTAssertEqual(reloaded.allLocations.count, 6)
+    }
+
+    func testCustomConversationInExistingLocationAppearsAsResidentAndFollowsApproachFlow() throws {
+        let (viewModel, defaults, store, avatarStore, contactStore) = try makeViewModel()
+        let profile = makeCustomProfile(locationID: nil)
+        let resident = viewModel.addCustomAvatar(profile, locationID: LocationCatalog.cafeteriaID)
+
+        XCTAssertEqual(resident.locationID, LocationCatalog.cafeteriaID)
+        XCTAssertEqual(resident.origin, .custom)
+        XCTAssertEqual(viewModel.selectedAvatarID, resident.id)
+        XCTAssertEqual(viewModel.residents(in: LocationCatalog.cafeteriaID).map(\.id), [resident.id])
+        XCTAssertEqual(viewModel.locationHint(for: LocationCatalog.cafeteria), LocationCatalog.cafeteria.castHint)
+        XCTAssertTrue(viewModel.avatars.contains { $0.id == resident.id })
+
+        // El lugar de serie conserva su cast efímero y suma la card del personaje propio.
+        viewModel.enterLocation(LocationCatalog.cafeteria)
+        XCTAssertEqual(viewModel.currentLocation?.id, LocationCatalog.cafeteriaID)
+        XCTAssertTrue((4...5).contains(viewModel.currentCast?.members.count ?? 0))
+        XCTAssertTrue(viewModel.encounterAvatars.contains { $0.origin == .locationEncounter })
+        XCTAssertEqual(viewModel.residents(in: LocationCatalog.cafeteriaID).map(\.id), [resident.id])
+
+        // Acercarse a un personaje propio usa el mismo contador y abre el chat normal.
+        viewModel.approachEncounter(avatarID: resident.id, inputMode: .texto)
+        XCTAssertEqual(viewModel.phase, .approaching)
+        XCTAssertEqual(viewModel.selectedAvatarID, resident.id)
+        XCTAssertTrue((3...6).contains(viewModel.approachTotalSeconds))
+        XCTAssertEqual(viewModel.selectedAvatar.outfit, resident.outfit)
+        XCTAssertEqual(viewModel.selectedAvatar.activity, resident.activity)
+        XCTAssertEqual(viewModel.selectedAvatar.contextTitle, resident.contextTitle)
+
+        viewModel.completeApproach(inputMode: .texto)
+        XCTAssertEqual(viewModel.phase, .active)
+        XCTAssertEqual(viewModel.inputMode, .texto)
+        XCTAssertEqual(viewModel.selectedAvatarID, resident.id)
+        XCTAssertTrue(viewModel.storyScene?.title.contains(resident.contextTitle) == true)
+
+        // El chat tiene abridores generados para su contexto aunque no traiga curados.
+        let openers = LocalConversationDebriefer.suggestedOpeners(for: viewModel.selectedAvatar)
+        XCTAssertFalse(openers.isEmpty)
+        for line in openers {
+            XCTAssertLessThanOrEqual(ConversationHeuristics.wordCount(line), 20, line)
+            XCTAssertFalse(ConversationHeuristics.containsSpainLexicon(line), line)
+            XCTAssertFalse(ConversationHeuristics.containsDisrespectfulContent(line), line)
+        }
+
+        viewModel.finishSession()
+        XCTAssertEqual(viewModel.phase, .idle)
+        viewModel.leaveLocation()
+        XCTAssertNil(viewModel.currentLocation)
+        XCTAssertNil(viewModel.currentCast)
+        // El personaje propio sigue existiendo y seleccionado fuera del lugar.
+        XCTAssertEqual(viewModel.selectedAvatarID, resident.id)
+
+        let reloaded = ConversationViewModel(
+            store: store,
+            aiService: ArrianeAIService(apiKeyProvider: { "" }),
+            preferences: defaults,
+            avatarStore: avatarStore,
+            contactStore: contactStore,
+            locationStore: LocationStore(defaults: defaults)
+        )
+        XCTAssertEqual(reloaded.residents(in: LocationCatalog.cafeteriaID).map(\.id), [resident.id])
+        XCTAssertEqual(reloaded.selectedAvatarID, resident.id)
+        XCTAssertEqual(reloaded.avatarProfile(id: resident.id)?.locationID, LocationCatalog.cafeteriaID)
+    }
+
+    func testCustomConversationInNewLocationShowsOnlyResidentAndNoEphemeralCast() throws {
+        let (viewModel, defaults, store, avatarStore, contactStore) = try makeViewModel()
+        let place = viewModel.addCustomLocation(
+            name: "Azotea al atardecer",
+            tagline: "Luces cálidas y vista abierta",
+            iconName: "sunset.fill",
+            accent: AvatarPalette.amber.accent,
+            accentSecondary: AvatarPalette.amber.accentSecondary
+        )
+        let profile = makeCustomProfile(locationID: place.id, name: "Berenice", contextTitle: "Azotea al atardecer")
+        let resident = viewModel.addCustomAvatar(profile)
+        XCTAssertEqual(resident.locationID, place.id)
+        XCTAssertEqual(viewModel.locationHint(for: place), "1 persona")
+
+        viewModel.enterLocation(place)
+        XCTAssertEqual(viewModel.currentLocation?.id, place.id)
+        XCTAssertEqual(viewModel.currentCast?.members.count, 0)
+        XCTAssertTrue(viewModel.encounterAvatars.isEmpty)
+        XCTAssertEqual(viewModel.residents(in: place.id).map(\.id), [resident.id])
+
+        viewModel.approachEncounter(avatarID: resident.id, inputMode: .texto)
+        XCTAssertEqual(viewModel.phase, .approaching)
+        viewModel.cancelApproach()
+        XCTAssertEqual(viewModel.phase, .idle)
+        XCTAssertEqual(viewModel.currentLocation?.id, place.id)
+        XCTAssertEqual(viewModel.selectedAvatarID, resident.id)
+
+        // Recargar el ViewModel conserva lugar, residente y asociación.
+        let reloaded = ConversationViewModel(
+            store: store,
+            aiService: ArrianeAIService(apiKeyProvider: { "" }),
+            preferences: defaults,
+            avatarStore: avatarStore,
+            contactStore: contactStore,
+            locationStore: LocationStore(defaults: defaults)
+        )
+        XCTAssertEqual(reloaded.allLocations.last?.id, place.id)
+        XCTAssertEqual(reloaded.residents(in: place.id).map(\.id), [resident.id])
+        XCTAssertEqual(reloaded.selectedAvatarID, resident.id)
+        XCTAssertEqual(reloaded.avatarProfile(id: resident.id)?.locationID, place.id)
     }
 }

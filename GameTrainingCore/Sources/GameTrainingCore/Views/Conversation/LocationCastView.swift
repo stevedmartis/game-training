@@ -9,10 +9,15 @@ struct LocationCastView: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var detailAvatar: AvatarProfile?
+    @State private var showCreateConversation = false
 
     private var cast: LocationCast? {
         guard viewModel.currentLocation?.id == location.id else { return nil }
         return viewModel.currentCast
+    }
+
+    private var residents: [AvatarProfile] {
+        viewModel.residents(in: location.id)
     }
 
     var body: some View {
@@ -30,8 +35,18 @@ struct LocationCastView: View {
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 14) {
                         heroCard
-                        ephemeralNote
-                        castSection
+                        if location.isCustom {
+                            customLocationNote
+                        } else {
+                            ephemeralNote
+                        }
+                        addResidentButton
+                        if !residents.isEmpty {
+                            residentsSection
+                        }
+                        if !location.isCustom {
+                            castSection
+                        }
                         disclaimer
                     }
                     .padding(.horizontal, 18)
@@ -47,6 +62,14 @@ struct LocationCastView: View {
                         .font(.system(size: 13, weight: .bold, design: .rounded))
                         .foregroundColor(StudioUI.secondaryWhite)
                 }
+                ToolbarItem(placement: .primaryAction) {
+                    Button(action: { showCreateConversation = true }) {
+                        Image(systemName: "plus.circle.fill")
+                            .font(.system(size: 16, weight: .bold))
+                            .foregroundColor(StudioUI.primaryWhite)
+                    }
+                    .accessibilityLabel("Añadir personaje en \(location.name)")
+                }
             }
             .toolbarBackground(StudioUI.sheetBackground, for: .navigationBar)
         }
@@ -57,6 +80,9 @@ struct LocationCastView: View {
         }
         .sheet(item: $detailAvatar) { avatar in
             AvatarDetailView(viewModel: viewModel, avatar: avatar)
+        }
+        .sheet(isPresented: $showCreateConversation) {
+            CreateConversationView(viewModel: viewModel, initialLocationID: location.id)
         }
         .onChange(of: viewModel.phase) { newPhase in
             // Al iniciar una conversación o abrir un debrief, la hoja del lugar debe
@@ -92,8 +118,19 @@ struct LocationCastView: View {
                 Spacer(minLength: 0)
             }
             HStack(spacing: 8) {
-                tagPill(icon: "person.3.fill", text: "\(cast?.members.count ?? 0) personas en esta visita", tint: location.accent.color)
-                if let scene = cast?.members.first?.contextTitle {
+                if location.isCustom {
+                    tagPill(
+                        icon: "person.fill",
+                        text: "\(residents.count) \(residents.count == 1 ? "personaje propio" : "personajes propios")",
+                        tint: location.accent.color
+                    )
+                } else {
+                    tagPill(icon: "person.3.fill", text: "\(cast?.members.count ?? 0) personas en esta visita", tint: location.accent.color)
+                    if !residents.isEmpty {
+                        tagPill(icon: "person.fill", text: "\(residents.count) \(residents.count == 1 ? "tuyo" : "tuyos")", tint: StudioUI.accentCyan)
+                    }
+                }
+                if let scene = (location.isCustom ? residents.first?.contextTitle : cast?.members.first?.contextTitle) {
                     tagPill(icon: "mappin.circle.fill", text: scene, tint: StudioUI.accentCyan)
                 }
             }
@@ -132,6 +169,57 @@ struct LocationCastView: View {
         .overlay(Capsule().stroke(tint.opacity(0.28), lineWidth: 1))
     }
 
+    private var customLocationNote: some View {
+        HStack(alignment: .top, spacing: 9) {
+            Image(systemName: "house.fill")
+                .font(.system(size: 13, weight: .bold))
+                .foregroundColor(StudioUI.accentCyan)
+                .padding(.top, 1)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Lugar propio")
+                    .font(.system(size: 12.5, weight: .black, design: .rounded))
+                    .foregroundColor(StudioUI.primaryWhite)
+                Text("Aquí viven los personajes que creas tú. Añade uno nuevo y aparecerá como una card para acercarte y conversar.")
+                    .font(.system(size: 11, weight: .medium, design: .rounded))
+                    .foregroundColor(StudioUI.secondaryWhite)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(StudioUI.accentCyan.opacity(0.07)))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(StudioUI.accentCyan.opacity(0.28), lineWidth: 1))
+    }
+
+    private var addResidentButton: some View {
+        Button(action: { showCreateConversation = true }) {
+            HStack(spacing: 9) {
+                Image(systemName: "plus.circle.fill")
+                    .font(.system(size: 15, weight: .bold))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Añadir personaje en \(location.name)")
+                        .font(.system(size: 13, weight: .black, design: .rounded))
+                        .foregroundColor(StudioUI.primaryWhite)
+                        .multilineTextAlignment(.leading)
+                    Text("Crea una conversación propia con su contexto")
+                        .font(.system(size: 10.5, weight: .medium, design: .rounded))
+                        .foregroundColor(StudioUI.secondaryWhite)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 10, weight: .black))
+                    .foregroundColor(StudioUI.mutedWhite)
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(StudioUI.cardSurface))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(StudioUI.subtleBorder, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Añadir personaje en \(location.name)")
+    }
+
     private var ephemeralNote: some View {
         HStack(alignment: .top, spacing: 9) {
             Image(systemName: "hourglass")
@@ -153,6 +241,25 @@ struct LocationCastView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(StudioUI.amberGold.opacity(0.07)))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(StudioUI.amberGold.opacity(0.28), lineWidth: 1))
+    }
+
+    // MARK: Personajes propios del lugar
+
+    private var residentsSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 6) {
+                Image(systemName: "person.fill")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundColor(StudioUI.accentCyan)
+                Text("TUS PERSONAJES EN \(location.name.uppercased())")
+                    .font(.system(size: 10.5, weight: .black, design: .monospaced))
+                    .foregroundColor(StudioUI.secondaryWhite)
+                    .tracking(1.0)
+            }
+            ForEach(residents) { resident in
+                memberCard(resident)
+            }
+        }
     }
 
     // MARK: Cast
@@ -183,6 +290,7 @@ struct LocationCastView: View {
     private func memberCard(_ member: AvatarProfile) -> some View {
         let resolved = viewModel.avatarProfile(id: member.id) ?? member
         let isContact = viewModel.contact(for: member.id) != nil
+        let isResident = member.origin == .custom && member.locationID == location.id
         return Button(action: {
             if isContact {
                 detailAvatar = resolved
@@ -236,7 +344,7 @@ struct LocationCastView: View {
             )
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(member.name). \(member.outfit). \(member.activity). \(isContact ? "Contacto guardado" : "Encuentro efímero"). \(isContact ? "Toca para abrir el contacto." : "Toca para acercarte.")")
+        .accessibilityLabel("\(member.name). \(member.outfit). \(member.activity). \(isContact ? "Contacto guardado" : (isResident ? "Personaje propio" : "Encuentro efímero")). \(isContact ? "Toca para abrir el contacto." : "Toca para acercarte.")")
     }
 
     private func appearanceLine(icon: String, text: String, tint: Color) -> some View {

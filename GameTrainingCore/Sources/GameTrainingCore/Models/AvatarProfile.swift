@@ -642,6 +642,31 @@ public struct AvatarProfile: Identifiable, Codable, Sendable, Equatable, Hashabl
         rebuilt(origin: origin)
     }
 
+    /// Asocia el avatar a un lugar (o lo desvincula si `locationID` es nil).
+    public func withLocationID(_ locationID: String?) -> AvatarProfile {
+        AvatarProfile(
+            id: id,
+            name: name,
+            age: age,
+            occupation: occupation,
+            personality: personality,
+            contextTitle: contextTitle,
+            location: location,
+            activity: activity,
+            outfit: outfit,
+            situation: situation,
+            greetingLines: greetingLines,
+            sampleOpeners: sampleOpeners,
+            palette: palette,
+            accessory: accessory,
+            voiceName: voiceName,
+            isBuiltIn: isBuiltIn,
+            origin: origin,
+            locationID: locationID,
+            metAt: metAt
+        )
+    }
+
     /// El encuentro de un lugar se convierte en contacto persistente cuando el
     /// usuario consigue su Instagram y guarda la sesión.
     public func promotedToContact() -> AvatarProfile {
