@@ -117,7 +117,7 @@ public enum LocationCatalog {
                     "Esa forma de mirar la barra me dolió la espalda por solidaridad.",
                     "¿Esa banda elástica es para rehabilitar o para atar a quien no caliente?",
                     "Me estiraste la espalda con la mirada. Creo que necesito una sesión.",
-                    "Estudias Fisio y ya diagnosticas malas posturas ajenas. Peligroso.",
+                    "Con esa mirada de fisio ya me duele la espalda. ¿Qué me estás diagnosticando?",
                     "Si te digo que me duele todo, ¿me cobras consulta o me mandas a estirar?"
                 ]
             ),

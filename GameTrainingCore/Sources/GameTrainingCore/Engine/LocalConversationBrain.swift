@@ -9,6 +9,22 @@ enum ConversationHeuristics {
             .replacingOccurrences(of: "\n", with: " ")
     }
 
+    /// Hash estable (FNV-1a 64 bits + mezcla final) para rotar selecciones por
+    /// avatar sin que ids secuenciales colisionen de forma sistemática.
+    static func stableHash(_ text: String) -> UInt64 {
+        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
+        for byte in text.utf8 {
+            hash ^= UInt64(byte)
+            hash = hash &* 0x0000_0100_0000_01B3
+        }
+        hash ^= hash >> 30
+        hash = hash &* 0xbf58_476d_1ce4_e5b9
+        hash ^= hash >> 27
+        hash = hash &* 0x94d0_49bb_1331_11eb
+        hash ^= hash >> 31
+        return hash
+    }
+
     static func wordCount(_ text: String) -> Int {
         text.split { $0.isWhitespace || $0.isPunctuation }.count
     }
@@ -1387,34 +1403,45 @@ public enum LocalConversationDebriefer {
         )
     }
 
-    /// Abridores generados en local a partir de la apariencia (ropa y accesorio),
-    /// la actividad y el contexto reales del avatar. Se suman a los curados del
-    /// arquetipo para que cada persona y cada visita tengan combinaciones propias
-    /// sin depender de la red. Las plantillas evitan ataques repetitivos del tipo
-    /// «Te vi … ¿X o Y?» y usan construcciones gramaticales válidas con cualquier
-    /// prenda o gerundio de actividad.
+    /// Abridores generados en local a partir de la ropa, el accesorio, la actividad
+    /// y el lugar reales del avatar. No volcan los campos crudos en plantillas: cada
+    /// actividad conocida tiene su línea propia, la ropa se reconoce por prenda y la
+    /// subescena por su contexto, para que suene natural, casual y con algo de
+    /// halago ambiguo o pullita juguetona. Se suman a los curados del arquetipo para
+    /// que cada persona y cada visita tengan combinaciones propias sin depender de la red.
     public static func situationalOpeners(for avatar: AvatarProfile) -> [String] {
+        // En un cast de lugar el id termina en el índice del miembro; usarlo como
+        // semilla garantiza que la línea de escena rote entre ellos y no coincida
+        // por azar del UUID de la visita.
+        let selectionSeed: String
+        if avatar.id.hasPrefix("encounter-"), let suffix = avatar.id.split(separator: "-").last {
+            selectionSeed = String(suffix)
+        } else {
+            selectionSeed = avatar.id
+        }
         var lines: [String] = []
         if let accessoryLine = accessoryOpener(for: avatar.accessory) {
             lines.append(accessoryLine)
         }
-        let outfit = avatar.outfit.trimmingCharacters(in: .whitespacesAndNewlines)
-        let activity = avatar.activity.trimmingCharacters(in: .whitespacesAndNewlines)
-        let context = avatar.contextTitle.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !outfit.isEmpty {
-            lines.append("Con \(outfit) se te nota que hoy viniste con plan. ¿Cuál es?")
-            lines.append("Con \(outfit) no pasas desapercibida. ¿Es a propósito?")
+        if let outfitLine = LocationOpenerBank.outfitLine(for: avatar.outfit, seed: selectionSeed) {
+            lines.append(outfitLine)
         }
-        if !activity.isEmpty {
-            lines.append("Estabas \(activity). ¿Eso es pasatiempo o vocación?")
-            lines.append("Estabas \(activity) y aun así te fijaste en mí. ¿Suerte mía?")
-            lines.append("Te pillé \(activity). ¿Siempre tan concentrada o me estás ignorando?")
+        if let activityLine = LocationOpenerBank.activityLine(for: avatar.activity, seed: selectionSeed) {
+            lines.append(activityLine)
         }
-        if !context.isEmpty {
-            lines.append("«\(context)» promete. ¿Qué es lo mejor de estar aquí?")
-            lines.append("Estar en «\(context)» da para charla. ¿Empiezo yo o prefieres tú?")
+        lines.append(
+            LocationOpenerBank.sceneLine(
+                contextTitle: avatar.contextTitle,
+                location: avatar.location,
+                seed: selectionSeed
+            )
+        )
+        var seen = Set<String>()
+        return lines.filter { line in
+            let clean = line.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !clean.isEmpty else { return false }
+            return seen.insert(ConversationHeuristics.fold(clean)).inserted
         }
-        return lines
     }
 
     private static func accessoryOpener(for accessory: AvatarAccessory) -> String? {
@@ -1431,27 +1458,12 @@ public enum LocalConversationDebriefer {
     }
 
     /// Catálogo de abridores contextuales del avatar: primero sus ejemplos curados
-    /// (los que ya apuntan a su lugar/arquetipo), después los situacionales
-    /// generados con su ropa, accesorio, actividad y contexto, y un último respaldo
-    /// anclado a la escena. Se eliminan duplicados.
+    /// (los que ya apuntan a su lugar/arquetipo) y después los situacionales
+    /// generados con su ropa, accesorio, actividad y contexto, sin duplicados.
     public static func contextualOpeners(for avatar: AvatarProfile) -> [String] {
-        var contextualFallback: [String] = []
-        let activity = avatar.activity.trimmingCharacters(in: .whitespacesAndNewlines)
-        let outfit = avatar.outfit.trimmingCharacters(in: .whitespacesAndNewlines)
-        let context = avatar.contextTitle.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !activity.isEmpty {
-            contextualFallback.append("Eso de estar \(activity) tiene mérito. ¿Cómo llegaste ahí?")
-        }
-        if !outfit.isEmpty {
-            let capitalized = outfit.prefix(1).uppercased() + outfit.dropFirst()
-            contextualFallback.append("\(capitalized) y esa actitud. ¿Qué me estoy perdiendo?")
-        }
-        if !context.isEmpty {
-            contextualFallback.append("Nunca había pensado en «\(context)» como buen lugar para charlar. ¿Me convences?")
-        }
         var seen = Set<String>()
         var result: [String] = []
-        for line in avatar.sampleOpeners + situationalOpeners(for: avatar) + contextualFallback {
+        for line in avatar.sampleOpeners + situationalOpeners(for: avatar) {
             let clean = line.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !clean.isEmpty else { continue }
             let key = ConversationHeuristics.fold(clean)
@@ -1461,15 +1473,10 @@ public enum LocalConversationDebriefer {
         return result
     }
 
-    /// Seguimientos contextuales (segundo mensaje) para este avatar: suposiciones y
-    /// pullitas juguetonas ancladas a su actividad, ropa o escena.
+    /// Seguimientos (segundo mensaje) para este avatar: pullitas juguetonas y
+    /// ambiguas para seguir la charla sin volver a describir su ficha.
     public static func contextualFollowUps(for avatar: AvatarProfile) -> [String] {
-        [
-            "Estabas \(avatar.activity) y aun así me respondiste. ¿Superpoderes o buena educación?",
-            "Entre «\(avatar.contextTitle)» y tú, no sé qué me distrae más. ¿Me sacas del lío?",
-            "Con \(avatar.outfit) se te nota seguridad. ¿Siempre entras así a los sitios?",
-            "Si estabas \(avatar.activity), ¿qué te hizo levantar la vista justo ahora?"
-        ]
+        LocationOpenerBank.followUps(for: avatar)
     }
 
     /// Elige un ejemplo contextual corto que no repita lo que el usuario ya dijo.
@@ -1485,15 +1492,15 @@ public enum LocalConversationDebriefer {
         for line in contextualOpeners(for: avatar) + contextualFollowUps(for: avatar) {
             let clean = line.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !clean.isEmpty,
-                  ConversationHeuristics.wordCount(clean) <= 26,
+                  ConversationHeuristics.wordCount(clean) <= 20,
                   !ConversationHeuristics.containsSpainLexicon(clean) else { continue }
             let folded = ConversationHeuristics.fold(clean)
             guard !excluded.contains(folded) else { continue }
             candidates.append(clean)
         }
         guard !candidates.isEmpty else { return nil }
-        let seed = texts.joined(separator: "|").unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0x7fff_ffff }
-        return candidates[abs(seed) % candidates.count]
+        let seed = ConversationHeuristics.stableHash(texts.joined(separator: "|"))
+        return candidates[Int(seed % UInt64(candidates.count))]
     }
 
     /// Candidatos válidos (cortos, sin léxico de España y sin duplicados) rotados
@@ -1512,7 +1519,7 @@ public enum LocalConversationDebriefer {
             valid.append(clean)
         }
         guard valid.count > 1 else { return valid }
-        let base = avatar.id.unicodeScalars.reduce(0) { (($0 &* 31) &+ Int($1.value)) & 0x7fff_ffff }
+        let base = Int(ConversationHeuristics.stableHash(avatar.id) % UInt64(valid.count))
         let shift = (base + max(0, salt) * 3) % valid.count
         return Array(valid[shift...] + valid[..<shift])
     }

@@ -918,30 +918,71 @@ final class AvatarCallSceneTests: XCTestCase {
     }
 
     func testSituationalOpenersAnchorToAppearanceAndVaryByAvatar() throws {
-        let cast = LocationAvatarGenerator.generateCast(for: LocationCatalog.cafeteria, visitID: UUID())
-        for member in cast.members {
-            let situational = LocalConversationDebriefer.situationalOpeners(for: member)
-            XCTAssertGreaterThanOrEqual(situational.count, 3, member.name)
-            XCTAssertTrue(
-                situational.contains { $0.contains(member.outfit) || $0.contains(member.activity) },
-                "Los abridores situacionales deben apoyarse en ropa o actividad: \(situational)"
-            )
-            XCTAssertFalse(situational.contains { $0.contains("Te vi") })
-            for line in situational {
-                XCTAssertLessThanOrEqual(ConversationHeuristics.wordCount(line), 20, line)
-                XCTAssertFalse(ConversationHeuristics.containsSpainLexicon(line), line)
-            }
+        let bannedFragments = [
+            "estabas ", "te pille", "esa actitud", "me convences",
+            "eso de estar", "te vi", "«", "gimnasio ·"
+        ]
+        for location in LocationCatalog.all {
+            for seed in 0..<3 {
+                let cast = LocationAvatarGenerator.generateCast(
+                    for: location,
+                    visitID: UUID(uuidString: String(format: "00000000-0000-4000-8000-%012d", seed * 97 + 13))!
+                )
+                for member in cast.members {
+                    let situational = LocalConversationDebriefer.situationalOpeners(for: member)
+                    XCTAssertGreaterThanOrEqual(situational.count, 3, "\(location.name) / \(member.name)")
+                    XCTAssertEqual(
+                        Set(situational.map { ConversationHeuristics.fold($0) }).count,
+                        situational.count,
+                        "Situacionales repetidos en \(member.name)"
+                    )
+                    XCTAssertFalse(situational.contains { $0.contains("Te vi") })
+                    for line in situational {
+                        let folded = ConversationHeuristics.fold(line)
+                        XCTAssertLessThanOrEqual(ConversationHeuristics.wordCount(line), 20, line)
+                        XCTAssertFalse(ConversationHeuristics.containsSpainLexicon(line), line)
+                        XCTAssertFalse(line.contains(member.outfit), "No debe leer la ropa literal: \(line)")
+                        XCTAssertFalse(line.contains(member.activity), "No debe leer la actividad literal: \(line)")
+                        XCTAssertFalse(line.contains(member.contextTitle), "No debe citar el contexto literal: \(line)")
+                        for fragment in bannedFragments {
+                            XCTAssertFalse(
+                                folded.contains(fragment),
+                                "Fórmula mecánica «\(fragment)» en \(location.name) / \(member.name): \(line)"
+                            )
+                        }
+                    }
 
-            let contextual = LocalConversationDebriefer.contextualOpeners(for: member)
-            XCTAssertEqual(
-                Set(contextual.map { ConversationHeuristics.fold($0) }).count,
-                contextual.count,
-                "No debe haber abridores duplicados en \(member.name)"
-            )
+                    let contextual = LocalConversationDebriefer.contextualOpeners(for: member)
+                    XCTAssertEqual(
+                        Set(contextual.map { ConversationHeuristics.fold($0) }).count,
+                        contextual.count,
+                        "No debe haber abridores duplicados en \(member.name)"
+                    )
+
+                    let suggested = LocalConversationDebriefer.suggestedOpeners(for: member)
+                    XCTAssertEqual(suggested.count, 3, "\(location.name) / \(member.name)")
+                    for line in suggested {
+                        XCTAssertLessThanOrEqual(ConversationHeuristics.wordCount(line), 20, line)
+                        XCTAssertFalse(ConversationHeuristics.containsSpainLexicon(line), line)
+                        XCTAssertFalse(line.contains(member.outfit), line)
+                        XCTAssertFalse(line.contains(member.activity), line)
+                    }
+                }
+            }
         }
 
+        // Los miembros de un mismo cast no reciben todos el mismo abridor de escena.
+        let gimnasioVisit = try XCTUnwrap(UUID(uuidString: "00000000-0000-4000-8000-000000000777"))
+        let gimnasio = LocationAvatarGenerator.generateCast(for: LocationCatalog.gimnasio, visitID: gimnasioVisit)
+        let sceneLines = gimnasio.members.map { member in
+            LocalConversationDebriefer.situationalOpeners(for: member).last ?? ""
+        }
+        XCTAssertGreaterThanOrEqual(Set(sceneLines).count, 2, "La escena debe variar dentro del cast")
+
         // Dos perfiles idénticos con distinto id no reciben siempre el mismo trío.
-        let base = try XCTUnwrap(cast.members.first)
+        let cafeteriaVisit = try XCTUnwrap(UUID(uuidString: "00000000-0000-4000-8000-000000000778"))
+        let cafetería = LocationAvatarGenerator.generateCast(for: LocationCatalog.cafeteria, visitID: cafeteriaVisit)
+        let base = try XCTUnwrap(cafetería.members.first)
         let variants: [[String]] = (0..<8).map { index in
             let variant = AvatarProfile(
                 id: "variant-\(index)-\(base.id)",
@@ -967,6 +1008,41 @@ final class AvatarCallSceneTests: XCTestCase {
             2,
             "La selección de abridores debe variar según el avatar"
         )
+    }
+
+    func testSituationalOpenersCoverBuiltInTemplatesAndCustomAvatars() {
+        var avatars = AvatarCatalog.builtInAvatars
+        for _ in 0..<12 {
+            avatars.append(AvatarCatalog.randomProfile())
+        }
+        avatars.append(
+            AvatarProfile(
+                id: "custom-panaderia",
+                name: "Olimpia",
+                age: 24,
+                occupation: "Panadera",
+                personality: "Directa y con humor seco.",
+                contextTitle: "Panadería de barrio",
+                location: "una panadería de barrio con el horno encendido",
+                activity: "sacando hogazas del horno",
+                outfit: "un delantal de lino",
+                situation: "Estáis en la panadería antes de abrir."
+            )
+        )
+        for avatar in avatars {
+            let situational = LocalConversationDebriefer.situationalOpeners(for: avatar)
+            XCTAssertGreaterThanOrEqual(situational.count, 3, avatar.name)
+            for line in situational {
+                XCTAssertLessThanOrEqual(ConversationHeuristics.wordCount(line), 20, line)
+                XCTAssertFalse(ConversationHeuristics.containsSpainLexicon(line), line)
+                XCTAssertFalse(line.contains(avatar.outfit), line)
+                XCTAssertFalse(line.contains(avatar.activity), line)
+                XCTAssertFalse(line.contains(avatar.contextTitle), line)
+            }
+            let openers = LocalConversationDebriefer.coachingOpeners(for: avatar, messages: [], limit: 3)
+            XCTAssertGreaterThanOrEqual(openers.count, 2, avatar.name)
+            XCTAssertLessThanOrEqual(openers.count, 3, avatar.name)
+        }
     }
 
     func testCoachingOpenersOfferTwoToThreeShortLinesForEveryAvatar() {
