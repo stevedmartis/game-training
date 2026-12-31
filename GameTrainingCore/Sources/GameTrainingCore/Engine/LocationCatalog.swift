@@ -685,18 +685,18 @@ public enum LocationCatalog {
             LocationArchetype(
                 id: "relaciones-publicas",
                 title: "Estudiante de Comunicación en prácticas de relaciones públicas",
-                personality: "Sociable, persuasiva y con buena memoria para los nombres. Disfruta conectando gente y abriendo conversaciones, aunque a veces exagere un poco.",
-                activities: ["saludando a alguien con la mano", "apuntando un nombre en su teléfono"],
-                situationTail: "Viene de saludar a medio bar y te ha visto de pie junto a la barra.",
+                personality: "Relajada, sociable y con buena memoria para los nombres. Le gusta presentar gente y arrancar charlas, aunque a veces se emociona y habla de más.",
+                activities: ["saludando a alguien con la mano", "apuntando un nombre en su celular"],
+                situationTail: "Viene de saludar a medio bar y te encuentra de pie junto a la barra.",
                 greetingLines: [
-                    "¿Primera vez aquí? Te presento a alguien si quieres.",
-                    "Te vi llegar y me dije: cara nueva. ¿Cómo te llamas?",
-                    "Hola. ¿Vienes con grupo o te lanzaste solo a la noche?"
+                    "Qué buen ambiente, ¿no? Si te aburres, te presento a alguien.",
+                    "Cara nueva por aquí. Yo soy Bianca, ¿y tú?",
+                    "¿Viniste con grupo o te lanzaste solo a la noche?"
                 ],
                 openers: [
                     "Saludas a diez personas en dos minutos. Tienes contactos hasta en la barra.",
                     "¿Conoces a todo el mundo aquí? A mí me presentaron a dos y ya perdí la cuenta.",
-                    "Apuntas nombres en el teléfono. ¿Es para no olvidarlos?",
+                    "Apuntas nombres en el celular. ¿Es para no olvidarlos o para no repetir?",
                     "Me presentaste a alguien en tres segundos. Eso es puro oficio.",
                     "Si me presentas a alguien, ¿me garantizas que no sea tu jefe?"
                 ]

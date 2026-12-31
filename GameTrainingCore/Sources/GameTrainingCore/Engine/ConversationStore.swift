@@ -11,9 +11,12 @@ public final class ConversationStore: @unchecked Sendable {
     private let memoryKey = "game_training_conversation_memory_v2"
     private let legacyMemoryKey = "game_training_conversation_memory_v1"
     private let maxStoredSessions = 40
+    /// Biblioteca local de abridores del usuario bien valorados (nota ≥ 6/10).
+    public let openerLibrary: OpenerLibrary
 
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        self.openerLibrary = OpenerLibrary(defaults: defaults)
     }
 
     // MARK: - Sesiones
@@ -46,6 +49,12 @@ public final class ConversationStore: @unchecked Sendable {
             )?.name ?? "el avatar"
             GameLogger.state("💬 Sesión con \(avatarName) guardada: \(record.debrief.gradeText)/10 · \(record.mode.title) · \(record.engineSource)")
         }
+        // Guarda los abridores positivos de la sesión en la biblioteca local para
+        // reutilizarlos como ejemplos al generar nuevos abridores.
+        let savedOpeners = openerLibrary.record(record: record)
+        if !savedOpeners.isEmpty {
+            GameLogger.state("📚 Biblioteca de abridores: +\(savedOpeners.count) (total \(openerLibrary.load().count)).")
+        }
     }
 
     public func deleteSession(id: UUID) {
@@ -60,7 +69,8 @@ public final class ConversationStore: @unchecked Sendable {
         defaults.removeObject(forKey: sessionsKey)
         defaults.removeObject(forKey: memoryKey)
         defaults.removeObject(forKey: legacyMemoryKey)
-        GameLogger.state("🧹 Historial y memoria de todos los avatares eliminados.")
+        openerLibrary.clear()
+        GameLogger.state("🧹 Historial, memoria y biblioteca de abridores eliminados.")
     }
 
     // MARK: - Estadísticas

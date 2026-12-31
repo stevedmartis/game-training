@@ -135,7 +135,9 @@ enum ConversationHeuristics {
         "tu cuerpo", "ese cuerpo", "cuerpazo", "cuerpo de", "tu peso", "subir de peso", "bajar de peso",
         "gorda", "gordo", "fea", "feo", "celulitis", "tetas", "culo", "pechos", "nalgas",
         "desnud", "sexual", "sexo", "cama", "besarte", "besar", "drogas", "droga",
-        "jesucristo", "secta"
+        "drogarse", "drogado", "drogada", "drogadiccion", "porro", "porros",
+        "marihuana", "cocaina", "heroina", "lsd", "extasis", "metanfetamina",
+        "jesucristo", "secta", "religion", "religioso", "religiosa"
     ]
 
     /// Insistencia o presión para conseguir contacto después de un límite.
@@ -420,17 +422,35 @@ public enum ArrianeLocalBrain {
             return pick(lines, offset: offset)
         }
 
-        // Suposición sobre su rol ("¿eres X o Y?"): responde en personaje con su
-        // ocupación real, en vez de ignorar la adivinanza y soltar una frase genérica.
+        // Suposición sobre su rol ("¿eres X o Y?"): responde en personaje, con
+        // naturalidad y sin recitar el título ni la ocupación como una ficha.
         if raw.contains(" o "), folded.contains(" eres ") || folded.contains(" es ") {
             let occupation = avatar.occupation.trimmingCharacters(in: .whitespacesAndNewlines)
             if !occupation.isEmpty, avatar.id != AvatarCatalog.arrianeID {
                 return pick([
-                    "Casi: \(occupation.lowercased()). ¿Lo habrías adivinado o te lo acabas de inventar?",
-                    "No exactamente, pero me gusta el intento: soy \(occupation.lowercased()). ¿Y tú qué eres, adivino o curioso?",
-                    "\(occupation), para que no andes adivinando. ¿Te decepciona o te da más material?"
+                    "Casi das en el clavo. ¿Lo habrías adivinado o te lo acabas de inventar?",
+                    "No exactamente, pero me gusta el intento. ¿Y tú qué eres, adivino o curioso?",
+                    "Cerca. Sigo siendo yo, con o sin currículum. ¿Te decepciona o te da más material?"
                 ], offset: offset)
             }
+        }
+
+        // Pregunta directa por estudios, trabajo o a qué se dedica: contesta algo
+        // concreto y relajado en la primera frase, sin presentación de ficha.
+        if isDirectRoleQuestion(folded), let role = casualRoleLine(for: avatar, offset: offset) {
+            return role
+        }
+
+        // Respuestas cortísimas (incluso de una palabra) cuando el mensaje es
+        // mínimo: el respaldo local también varía la extensión y no siempre sermonea.
+        if words <= 2, ["si", "no", "ok", "okay", "ya", "jaja", "jeje", "mmm", "bueno", "claro"].contains(folded.trimmingCharacters(in: .punctuationCharacters)) {
+            return pick(["Ya.", "¿En serio?", "Mmm, sigue.", "Bueno, te creo."], offset: offset)
+        }
+
+        // Si el usuario suelta una frase mínima ("qué tal", "bien", "nada"), no
+        // siempre hace falta soltar una respuesta larga: a veces basta una reacción.
+        if words <= 3, !raw.contains("?") {
+            return pick(["Mmm.", "Ya veo.", "Cuéntame más.", "¿Y eso?"], offset: offset)
         }
 
         // Cumplido o pullita sobre ella ("espero que tu personalidad sea dulce",
@@ -524,14 +544,65 @@ public enum ArrianeLocalBrain {
         return nil
     }
 
+    private static func isDirectRoleQuestion(_ folded: String) -> Bool {
+        let markers = [
+            "que estudias", "a que te dedicas", "en que trabajas",
+            "de que trabajas", "que carrera", "a que se dedica", "que estudia"
+        ]
+        return markers.contains { folded.contains($0) }
+    }
+
+    /// Respuesta casual a "¿qué estudias / a qué te dedicas?", con extensión
+    /// variable: a veces una frase corta y directa, a veces algo más suelta.
+    private static func casualRoleLine(for avatar: AvatarProfile, offset: Int) -> String? {
+        let raw = avatar.occupation.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !raw.isEmpty else { return nil }
+        let folded = ConversationHeuristics.fold(raw)
+        var role: String
+        if folded.hasPrefix("estudiante de ") {
+            let rest = String(raw.dropFirst("Estudiante de ".count))
+            if let range = rest.range(of: " en prácticas de ", options: [.caseInsensitive]) {
+                let carrera = rest[..<range.lowerBound]
+                let practicas = rest[range.upperBound...]
+                role = "Estudio \(carrera); ando de prácticas en \(practicas)"
+            } else if let range = rest.range(of: " y ayudante en ", options: [.caseInsensitive]) {
+                let carrera = rest[..<range.lowerBound]
+                let trabajo = rest[range.upperBound...]
+                role = "Estudio \(carrera); de paso ayudo en \(trabajo)"
+            } else if let range = rest.range(of: " y DJ", options: [.caseInsensitive]) {
+                let carrera = rest[..<range.lowerBound]
+                role = "Estudio \(carrera); en mis ratos libres hago de DJ"
+            } else {
+                role = "Estudio \(rest)"
+            }
+        } else if folded.hasPrefix("estudiante y ") {
+            let rest = String(raw.dropFirst("Estudiante y ".count))
+            role = "Estudio; y de paso \(rest.prefix(1).lowercased() + rest.dropFirst())"
+        } else if folded.hasPrefix("estudiante ") {
+            let rest = String(raw.dropFirst("Estudiante ".count))
+            role = "Estudio; ando \(rest.prefix(1).lowercased() + rest.dropFirst())"
+        } else {
+            role = "Trabajo de \(raw.prefix(1).lowercased() + raw.dropFirst())"
+        }
+        // Quita puntuación final sobrante antes de añadir la frase.
+        role = role.trimmingCharacters(in: CharacterSet(charactersIn: ". "))
+        return pick([
+            "\(role). Nada del otro mundo, ¿y tú?",
+            "\(role).",
+            "\(role), para que no andes adivinando. ¿Y tú qué haces?",
+            "\(role). Suena más serio de lo que es."
+        ], offset: offset)
+    }
+
     /// Respuestas locales ancladas al contexto del avatar (lugar, actividad, ropa)
     /// para que un personaje nuevo no suene exactamente como Arriane.
     private static func contextLines(for avatar: AvatarProfile) -> [String] {
         [
             "Estoy \(avatar.activity). Si me distraes, que sea con algo bueno.",
-            "Aquí, en \(avatar.location). No es el peor sitio para empezar una charla.",
-            "Voy con \(avatar.outfit). Espero que tu conversación esté a la altura.",
-            "Tengo la cabeza en \(avatar.activity). Dime algo que me saque de ahí."
+            "Aquí, en \(avatar.location). Tampoco está mal para empezar.",
+            "Estoy \(avatar.activity), por si te preguntabas.",
+            "Voy con \(avatar.outfit). ¿Qué, te gusta?",
+            "En \(avatar.location). Qué curioso que hayas aparecido por aquí."
         ]
     }
 
@@ -1630,9 +1701,13 @@ public enum LocalConversationDebriefer {
     ) -> [String] {
         guard limit > 0 else { return [] }
         let used = usedOpenerKeys(in: messages)
+        // Los abridores que ya le funcionaron al usuario y encajan con este
+        // contexto van primero como sugerencia; el resto se completa con los
+        // abridores propios del avatar.
+        let library = OpenerLibrary.shared.contextualOpeners(for: avatar, limit: limit)
         let ranked = rankedValidOpeners(for: avatar, salt: used.count)
         var result: [String] = []
-        for line in ranked {
+        for line in library + ranked {
             let key = ConversationHeuristics.fold(line)
             guard !used.contains(key),
                   !result.contains(where: { ConversationHeuristics.fold($0) == key }) else { continue }
@@ -1782,7 +1857,18 @@ public enum LocalConversationDebriefer {
         ]
         let tokens = folded.split { $0.isWhitespace || $0.isPunctuation }.map(String.init)
         let contentWords = tokens.filter { !filler.contains($0) && $0.count > 1 }
-        return contentWords.count <= 2
+        if contentWords.count <= 2 { return true }
+
+        // Presentación formal con nombre + ocupación o estudios:
+        // "Hola, soy Bianca, estudiante de relaciones públicas".
+        let roleMarkers = [
+            "estudiante", "estudio ", "trabajo ", "carrera", "practicas",
+            "relaciones publicas", "diseno", "derecho", "medicina", "ingenieria",
+            "marketing", "publicidad", "profesora", "enfermera", "abogada"
+        ]
+        let introducesSelf = hasGreeting && (folded.contains("soy ") || folded.contains("me llamo") || folded.contains("mi nombre"))
+        let hasRole = roleMarkers.contains { folded.contains($0) }
+        return introducesSelf && hasRole && contentWords.count <= 7
     }
 
     private static func evaluateOpener(_ text: String) -> ConversationTurnVerdict {
@@ -1794,6 +1880,10 @@ public enum LocalConversationDebriefer {
         let creative = ConversationHeuristics.containsPhrase(folded, markers: ConversationHeuristics.openerCreativeMarkers)
         let tease = ConversationHeuristics.containsPhrase(folded, markers: ConversationHeuristics.openerTeaseMarkers)
 
+        // Bromas sobre drogas, sexo, religión, cuerpo o presión nunca cuentan como
+        // buen abridor, aunque tengan gracia o suenen ingeniosas.
+        if ConversationHeuristics.containsDisrespectfulContent(text)
+            || ConversationHeuristics.containsPressure(text) { return .mejorable }
         if ConversationHeuristics.containsValidation(text) { return .mejorable }
         if words > 40 { return .mejorable }
         if isOnlyGreetingOrIntro(folded: folded) { return .mejorable }
@@ -1820,6 +1910,8 @@ public enum LocalConversationDebriefer {
         let sharedTopic = sharesTopic(text, prompt: prompt ?? "")
             || ConversationContext.sharesContext(text: text, prompt: prompt ?? "")
 
+        if ConversationHeuristics.containsDisrespectfulContent(text)
+            || ConversationHeuristics.containsPressure(text) { return .mejorable }
         if ConversationHeuristics.containsHardValidation(text) { return .mejorable }
         if ConversationHeuristics.containsValidation(text) && !hasGame { return .mejorable }
         if words <= 2 { return .mejorable }
@@ -1857,6 +1949,12 @@ public enum LocalConversationDebriefer {
             }
             return "Abridor correcto, pero poco memorable: para la próxima arranca con algo situacional, absurdo o juguetón en vez de lo esperado."
         case .mejorable:
+            if ConversationHeuristics.containsDisrespectfulContent(text) {
+                return "Abridor flojo: una broma sobre drogas, sexo, religión o el cuerpo no suma, aunque tenga gracia. Prueba algo situacional o juguetón sin ese tema."
+            }
+            if ConversationHeuristics.containsPressure(text) {
+                return "Abridor flojo: pedir contacto o respuesta con insistencia desde el saludo genera rechazo. Entra con algo ligero y deja que la charla fluya."
+            }
             if ConversationHeuristics.containsValidation(text) {
                 return "Abridor flojo: te justificaste o buscaste aprobación desde el saludo. Entra con una observación juguetona o una apuesta, sin explicarte."
             }

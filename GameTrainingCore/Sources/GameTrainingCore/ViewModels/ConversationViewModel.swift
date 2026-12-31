@@ -1300,7 +1300,8 @@ public final class ConversationViewModel: ObservableObject {
                 difficulty: capturedDifficulty,
                 durationSeconds: duration,
                 memory: capturedMemory,
-                avatar: capturedAvatar
+                avatar: capturedAvatar,
+                goodOpeners: self.store.openerLibrary.exampleOpeners()
             )
             guard self.sessionToken == token else { return }
 
@@ -1551,7 +1552,8 @@ public final class ConversationViewModel: ObservableObject {
                 difficulty: sessionDifficulty,
                 durationSeconds: duration,
                 memory: memorySnapshot,
-                avatar: sessionAvatar
+                avatar: sessionAvatar,
+                goodOpeners: self.store.openerLibrary.exampleOpeners()
             )
             self.isGeneratingDebrief = false
 

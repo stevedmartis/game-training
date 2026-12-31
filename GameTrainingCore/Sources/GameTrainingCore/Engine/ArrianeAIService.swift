@@ -172,7 +172,8 @@ public final class ArrianeAIService: @unchecked Sendable {
         difficulty: ConversationDifficulty,
         durationSeconds: Double,
         memory: ArrianeMemory = .empty,
-        avatar: AvatarProfile = AvatarCatalog.arriane
+        avatar: AvatarProfile = AvatarCatalog.arriane,
+        goodOpeners: [String] = []
     ) async -> ConversationDebrief {
         // Evaluar solo sobre transcripción limpia: sin turnos de Arriane cortados a medias,
         // sin posibles ecos de su voz atribuidos al usuario y con turnos de usuario fusionados.
@@ -205,7 +206,8 @@ public final class ArrianeAIService: @unchecked Sendable {
             mode: mode,
             difficulty: difficulty,
             durationSeconds: durationSeconds,
-            avatar: avatar
+            avatar: avatar,
+            goodOpeners: goodOpeners
         )
         // La transcripción completa de 14–20 turnos debe caber sin truncarse:
         // el presupuesto de salida es alto y el prompt pide exactamente un turno por intervención.
@@ -295,7 +297,8 @@ public final class ArrianeAIService: @unchecked Sendable {
         mode: ConversationMode,
         difficulty: ConversationDifficulty,
         durationSeconds: Double,
-        avatar: AvatarProfile = AvatarCatalog.arriane
+        avatar: AvatarProfile = AvatarCatalog.arriane,
+        goodOpeners: [String] = []
     ) -> String {
         let lines = messages
             .filter { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
@@ -311,6 +314,21 @@ public final class ArrianeAIService: @unchecked Sendable {
         let userTurnCount = min(20, messages.filter {
             $0.speaker == .user && !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         }.count)
+        let goodOpenersSection: String = {
+            let examples = goodOpeners
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .filter { !$0.isEmpty && OpenerLibrary.isReusable($0) }
+            guard !examples.isEmpty else { return "" }
+            let bullets = examples.prefix(6).map { "- «\($0)»" }.joined(separator: "\n")
+            return """
+
+
+            ABRIDORES QUE YA LE HAN FUNCIONADO AL USUARIO (EJEMPLOS DE ESTILO)
+            \(bullets)
+            - Úsalos solo como inspiración de tono, ritmo y estructura: no los copies literalmente ni los repitas tal cual.
+            - Adáptalos al contexto y al tema actual de \(avatar.name); si no encajan, ignóralos.
+            """
+        }()
         return """
         Eres un coach de comunicación y analista de conversaciones. Analiza la siguiente transcripción de una sesión de entrenamiento de habilidad social con un personaje de roleplay llamado \(avatar.name).
 
@@ -372,7 +390,8 @@ public final class ArrianeAIService: @unchecked Sendable {
         - "solida": arranca con humor, juego, una observación situacional (lugar, momento o algo compartido), un preabridor limpio e inesperado ("no vengo a venderte nada..."), una premisa absurda o creativa, una apuesta o una pullita pícara; tiene gancho y da ganas de responder. Valóralo MUCHO: reconoce explícitamente si es gracioso, divertido, creativo o situacional, incluso si es muy breve.
         - "correcta": hay algo de tema o pregunta, pero es plano o genérico.
         - "mejorable": saludo o presentación genérica ("Hola, ¿qué tal?", "Me llamo..."), interrogatorio de dos o más preguntas seguidas, explicación larga, búsqueda de aprobación o un comentario sobre el cuerpo, la apariencia o la autoestima de \(avatar.name).
-        - Ejemplos: "¿Siempre miras así a la gente o hoy estoy inspirado?" → solida (situacional y pícaro). "Vengo a entregar mi currículum para el puesto de persona interesante, ¿me aceptas?" → solida (absurdo y creativo). "Hola, me llamo Dani, ¿y tú?" → mejorable (presentación genérica).
+        - Cualquier broma sobre drogas, alcohol ilegal, religión, sexo o comentarios sobre cuerpos es como máximo "mejorable", aunque tenga gracia. Nunca la llames "excelente abridor", "solida" ni la pongas como ejemplo; penaliza "humor" y "presencia" y explica en la nota que ese tema no suma.
+        - Ejemplos: "¿Siempre miras así a la gente o hoy estoy inspirado?" → solida (situacional y pícaro). "Vengo a entregar mi currículum para el puesto de persona interesante, ¿me aceptas?" → solida (absurdo y creativo). "Hola, me llamo Dani, ¿y tú?" → mejorable (presentación genérica). "No ando vendiendo drogas, pero ese vino te queda bien" → mejorable (broma sobre drogas: no es un abridor válido aunque tenga gracia).
         Criterios del SEGUNDO ABRIDOR (segundo mensaje, ya en respuesta a \(avatar.name)):
         - Evalúalo SIEMPRE en contexto con lo que \(avatar.name) acaba de decir justo antes. Retomar ese tema con juego cuenta a favor; ignorarlo con una pregunta genérica de entrevista es como máximo "correcta".
         - "solida": el seguimiento quita validación (no se justifica ni busca aprobación), es algo ambiguo o con juego (suposición, pullita, exageración, humor) y crea conversación en vez de interrogarla.
@@ -388,9 +407,10 @@ public final class ArrianeAIService: @unchecked Sendable {
         - Deben partir de algo evidente de la persona o del momento (lo que lleva, lo que está haciendo, el lugar), pero dicho de forma ambigua y graciosa, nunca hiriente ni humillante.
         - Máximo 18 palabras cada uno. Nada de saludos genéricos, presentaciones, interrogatorios de dos preguntas ni explicaciones largas.
         - Prohibido: comentarios sobre el cuerpo, el peso o la apariencia para rebajar la autoestima, negging, "alfa/beta", dominancia, insinuaciones sexuales, bromas sobre drogas o religión y cualquier técnica de manipulación o presión.
+        - Que suenen relajados y conversacionales, como algo que dirías en voz alta a alguien en esa escena; nada de presentaciones, preguntas de currículum ni frases de coach.
         - Español latinoamericano neutro: prohibido "vale", "vaya", "tío", "menudo", "guay", "vosotros".
         - No repitas el abridor que ya usó el usuario ni las respuestas sugeridas de los retos.
-        - Ejemplos de tono (no los copies literalmente): "No ando vendiendo nada, pero esa cara de no haber dormido merece una explicación", "¿Por qué me mientes? Pensaba que eras la mesera más alta y luego vi los zancos", "Esa forma de caminar venía incluida con el outfit".
+        - Ejemplos de tono (no los copies literalmente): "No ando vendiendo nada, pero esa cara de no haber dormido merece una explicación", "¿Por qué me mientes? Pensaba que eras la mesera más alta y luego vi los zancos", "Esa forma de caminar venía incluida con el outfit".\(goodOpenersSection)
 
         Además, evalúa TODAS las intervenciones del usuario en "turnEvaluations" (máximo 20, en orden cronológico, no solo los retos). En esta transcripción hay exactamente \(userTurnCount) intervenciones del USUARIO: "turnEvaluations" debe tener exactamente \(userTurnCount) elementos, uno por cada intervención, en el mismo orden y sin omitir ninguna. Para cada una:
         - "prompt": lo último que dijo \(avatar.name) antes de esa intervención (resumido si es muy largo, o null si no aplica).
@@ -727,13 +747,22 @@ public final class ArrianeAIService: @unchecked Sendable {
         guard let local else { return nil }
         guard let ai else { return local }
 
-        let openerVerdict = parseOpenerVerdict(ai.openerVerdict, fallback: local.openerVerdict)
-        let openerNote = cleanShortText(ai.openerNote, fallback: local.openerNote, maxLength: 300) ?? local.openerNote
+        var openerVerdict = parseOpenerVerdict(ai.openerVerdict, fallback: local.openerVerdict)
+        var openerNote = cleanShortText(ai.openerNote, fallback: local.openerNote, maxLength: 300) ?? local.openerNote
+        // Aunque la IA se lo pase por alto, una broma sobre drogas, sexo o el
+        // cuerpo (o una presión) nunca puede quedar como abridor positivo.
+        if openerVerdict.isPositive && containsUnsafeOpener(local.opener) {
+            openerVerdict = .mejorable
+            openerNote = local.openerNote
+        }
         let aiOpenerSuggestion = cleanShortText(ai.openerSuggestion, fallback: "", maxLength: 280).flatMap { candidate -> String? in
-            guard !candidate.isEmpty,
-                  !ConversationHeuristics.containsDisrespectfulContent(candidate),
-                  !ConversationHeuristics.containsPressure(candidate) else { return nil }
-            return candidate
+            let clean = candidate.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !clean.isEmpty,
+                  ConversationHeuristics.wordCount(clean) <= 20,
+                  !ConversationHeuristics.containsSpainLexicon(clean),
+                  !ConversationHeuristics.containsDisrespectfulContent(clean),
+                  !ConversationHeuristics.containsPressure(clean) else { return nil }
+            return clean
         }
         let openerSuggestion: String?
         if openerVerdict == .solida {
@@ -749,18 +778,27 @@ public final class ArrianeAIService: @unchecked Sendable {
 
         if let localSecond = local.secondOpener, let localSecondVerdict = local.secondOpenerVerdict {
             secondOpener = localSecond
-            let verdict = parseOpenerVerdict(ai.secondOpenerVerdict, fallback: localSecondVerdict)
-            secondVerdict = verdict
+            var verdict = parseOpenerVerdict(ai.secondOpenerVerdict, fallback: localSecondVerdict)
             let fallbackNote = local.secondOpenerNote ?? ""
-            secondNote = cleanShortText(ai.secondOpenerNote, fallback: fallbackNote, maxLength: 300) ?? fallbackNote
+            var note = cleanShortText(ai.secondOpenerNote, fallback: fallbackNote, maxLength: 300) ?? fallbackNote
+            if verdict.isPositive && containsUnsafeOpener(localSecond) {
+                verdict = .mejorable
+                note = fallbackNote
+            }
+            secondVerdict = verdict
+            secondNote = note
             let aiSuggestion = cleanShortText(ai.secondOpenerSuggestion, fallback: "", maxLength: 280)
                 .flatMap { candidate -> String? in
-                    guard !ConversationHeuristics.containsDisrespectfulContent(candidate),
-                          !ConversationHeuristics.containsPressure(candidate) else { return nil }
+                    let clean = candidate.trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard !clean.isEmpty,
+                          ConversationHeuristics.wordCount(clean) <= 20,
+                          !ConversationHeuristics.containsSpainLexicon(clean),
+                          !ConversationHeuristics.containsDisrespectfulContent(clean),
+                          !ConversationHeuristics.containsPressure(clean) else { return nil }
                     return ConversationContext.isContextual(
-                        candidate,
+                        clean,
                         references: [localSecond]
-                    ) ? candidate : nil
+                    ) ? clean : nil
                 }
             if verdict == .solida {
                 secondSuggestion = nil
@@ -789,6 +827,11 @@ public final class ArrianeAIService: @unchecked Sendable {
             secondOpenerNote: secondNote,
             secondOpenerSuggestion: secondSuggestion
         )
+    }
+
+    private func containsUnsafeOpener(_ text: String) -> Bool {
+        ConversationHeuristics.containsDisrespectfulContent(text)
+            || ConversationHeuristics.containsPressure(text)
     }
 
     private func parseOpenerVerdict(_ raw: String?, fallback: ConversationTurnVerdict) -> ConversationTurnVerdict {
