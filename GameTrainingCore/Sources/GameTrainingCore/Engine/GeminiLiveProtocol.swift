@@ -213,6 +213,31 @@ public enum GeminiLiveProtocol {
         return try? JSONSerialization.data(withJSONObject: body)
     }
 
+    /// Pide al modelo que regenere su última respuesta después de descartar un turno
+    /// corrupto. Usa `clientContent` con `turnComplete: true` para disparar una respuesta
+    /// nueva sin mostrarlo como mensaje escrito por el usuario en la transcripción.
+    public static func retryResponsePayload(lastUserMessage: String) -> Data? {
+        let clean = lastUserMessage.trimmingCharacters(in: .whitespacesAndNewlines)
+        let quoted = clean.isEmpty
+            ? ""
+            : " Último mensaje del usuario: «\(String(clean.prefix(280)))»."
+        let instruction = "INSTRUCCIÓN INTERNA (no la menciones ni la expliques): Tu respuesta anterior se cortó y se descartó por una repetición o un fallo de audio. Responde ahora de nuevo al último mensaje del usuario, en español, en una o dos frases naturales, sin repetirte ni saludar de nuevo.\(quoted)"
+        let body: [String: Any] = [
+            "clientContent": [
+                "turns": [
+                    [
+                        "role": "user",
+                        "parts": [
+                            ["text": instruction]
+                        ]
+                    ]
+                ],
+                "turnComplete": true
+            ]
+        ]
+        return try? JSONSerialization.data(withJSONObject: body)
+    }
+
     /// Marca el final del flujo de audio actual (al silenciar el micro).
     public static func audioStreamEndPayload() -> Data? {
         let body: [String: Any] = [

@@ -16,6 +16,9 @@ public enum GeminiLiveEvent: Sendable {
     /// El turno del avatar degeneró (bucle de repetición o audio sin transcripción):
     /// se corta y se descarta sin guardar el fragmento corrupto en la transcripción.
     case outputDiscarded(reason: String)
+    /// El servidor nunca cerró un turno descartado: el motor ya liberó la supresión
+    /// y avisa a la presentación para que pueda reintentar la respuesta.
+    case outputTurnReleased
     case arrianeSpeakingChanged(Bool)
     case inputLevel(Float)
     case outputLevel(Float)
@@ -265,6 +268,14 @@ public final class GeminiLiveConversationEngine: NSObject, @unchecked Sendable {
     public func sendContextNote(_ note: String) {
         guard let payload = GeminiLiveProtocol.contextPayload(note: note) else { return }
         GameLogger.live("🎬 Nota del Director inyectada en Live: \(note)")
+        sendData(payload)
+    }
+
+    /// Pide al modelo que regenere su respuesta al último mensaje del usuario después
+    /// de descartar un turno corrupto (bucle de repetición o audio sin transcripción).
+    public func requestResponseRetry(lastUserMessage: String) {
+        guard let payload = GeminiLiveProtocol.retryResponsePayload(lastUserMessage: lastUserMessage) else { return }
+        GameLogger.live("🔁 Petición de reintento de respuesta enviada a Live (último mensaje: \(lastUserMessage.count) car.).")
         sendData(payload)
     }
 
@@ -811,7 +822,8 @@ public final class GeminiLiveConversationEngine: NSObject, @unchecked Sendable {
                 self.resetOutputLanguageGuard()
                 self.micGateUntil = now + self.postTurnMicHangover
                 self.micGateLogged = false
-                GameLogger.live("⌛️ Turno sin transcripción sin cierre del servidor: se libera el micrófono.")
+                GameLogger.live("⌛️ Turno descartado sin cierre del servidor: se libera el micrófono y se avisa para reintentar.")
+                self.emit(.outputTurnReleased)
             }
 
             // Deriva de idioma: audio audible sin transcripción durante demasiado tiempo.

@@ -118,6 +118,33 @@ final class GeminiLiveProtocolTests: XCTestCase {
         XCTAssertNotNil(GeminiLiveProtocol.audioStreamEndPayload())
     }
 
+    func testRetryResponsePayloadClosesTurnWithHiddenInstruction() throws {
+        let data = try XCTUnwrap(
+            GeminiLiveProtocol.retryResponsePayload(
+                lastUserMessage: "O sea ya llevas muchas copas, y el talento puede estar medio dudoso o no"
+            )
+        )
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let content = try XCTUnwrap(json["clientContent"] as? [String: Any])
+        XCTAssertEqual(content["turnComplete"] as? Bool, true)
+        let turns = try XCTUnwrap(content["turns"] as? [[String: Any]])
+        XCTAssertEqual(turns.first?["role"] as? String, "user")
+        let parts = try XCTUnwrap(turns.first?["parts"] as? [[String: Any]])
+        let text = try XCTUnwrap(parts.first?["text"] as? String)
+        XCTAssertTrue(text.contains("INSTRUCCIÓN INTERNA"))
+        XCTAssertTrue(text.contains("no la menciones"))
+        XCTAssertTrue(text.contains("sin repetirte"))
+        XCTAssertTrue(text.contains("muchas copas"))
+
+        let emptyData = try XCTUnwrap(GeminiLiveProtocol.retryResponsePayload(lastUserMessage: "   "))
+        let emptyJSON = try XCTUnwrap(JSONSerialization.jsonObject(with: emptyData) as? [String: Any])
+        let emptyContent = try XCTUnwrap(emptyJSON["clientContent"] as? [String: Any])
+        let emptyTurns = try XCTUnwrap(emptyContent["turns"] as? [[String: Any]])
+        let emptyParts = try XCTUnwrap(emptyTurns.first?["parts"] as? [[String: Any]])
+        let emptyText = try XCTUnwrap(emptyParts.first?["text"] as? String)
+        XCTAssertFalse(emptyText.contains("Último mensaje del usuario"))
+    }
+
     func testSilentPCM16Duration() {
         // 0,2 s a 16 kHz en Int16 = 3200 samples = 6400 bytes
         XCTAssertEqual(GeminiLiveProtocol.silentPCM16(seconds: 0.2).count, 6400)
@@ -4194,6 +4221,128 @@ final class ConversationDraftAndExitTests: XCTestCase {
         viewModel.sendUserDraft()
         XCTAssertFalse(viewModel.hasEvaluableInteraction)
         XCTAssertTrue(viewModel.messages.isEmpty)
+    }
+}
+
+// MARK: - Recuperación tras descartar un turno de voz corrupto
+
+final class LiveTurnRecoveryTests: XCTestCase {
+
+    func testDiscardedTurnRequestsLimitedRetriesAndResetsOnNewUserTurn() {
+        var recovery = LiveTurnRecovery(maxRetries: 2)
+        recovery.registerUserTurn()
+
+        XCTAssertEqual(recovery.resolveAfterDiscardedTurn(), .none)
+        XCTAssertFalse(recovery.pendingRetry)
+
+        recovery.markOutputDiscarded()
+        XCTAssertTrue(recovery.pendingRetry)
+        XCTAssertEqual(recovery.resolveAfterDiscardedTurn(), .retry(attempt: 1))
+        XCTAssertFalse(recovery.pendingRetry)
+        // Cerrar dos veces el mismo turno no dispara un segundo reintento.
+        XCTAssertEqual(recovery.resolveAfterDiscardedTurn(), .none)
+
+        recovery.markOutputDiscarded()
+        XCTAssertEqual(recovery.resolveAfterDiscardedTurn(), .retry(attempt: 2))
+
+        recovery.markOutputDiscarded()
+        XCTAssertEqual(recovery.resolveAfterDiscardedTurn(), .exhausted)
+
+        // Un mensaje nuevo del usuario vuelve a habilitar los reintentos.
+        recovery.registerUserTurn()
+        recovery.markOutputDiscarded()
+        XCTAssertEqual(recovery.resolveAfterDiscardedTurn(), .retry(attempt: 1))
+    }
+
+    func testResetClearsPendingDiscardAndRetryBudget() {
+        var recovery = LiveTurnRecovery(maxRetries: 1)
+        recovery.registerUserTurn()
+        recovery.markOutputDiscarded()
+        XCTAssertEqual(recovery.resolveAfterDiscardedTurn(), .retry(attempt: 1))
+        recovery.markOutputDiscarded()
+
+        recovery.reset()
+        XCTAssertFalse(recovery.pendingRetry)
+        XCTAssertEqual(recovery.retriesForCurrentUserTurn, 0)
+        XCTAssertEqual(recovery.resolveAfterDiscardedTurn(), .none)
+    }
+}
+
+@MainActor
+final class LiveVoiceDiscardRecoveryFlowTests: XCTestCase {
+
+    private func makeViewModel() throws -> (ConversationViewModel, UserDefaults, String) {
+        let suiteName = "LiveVoiceDiscardRecovery-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        let store = ConversationStore(defaults: defaults)
+        let viewModel = ConversationViewModel(
+            store: store,
+            aiService: ArrianeAIService(apiKeyProvider: { "" }),
+            preferences: defaults
+        )
+        return (viewModel, defaults, suiteName)
+    }
+
+    func testDiscardedLoopTurnKeepsUserMessageAndRetriesAfterTurnComplete() throws {
+        let (viewModel, defaults, suiteName) = try makeViewModel()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        viewModel.activateMutedLiveVoiceForTesting()
+        XCTAssertEqual(viewModel.phase, .active)
+        XCTAssertTrue(viewModel.isLiveVoiceActive)
+
+        let userText = "O sea ya llevas muchas copas, y el talento puede estar medio dudoso o no"
+        viewModel.sendText(userText)
+        XCTAssertEqual(viewModel.messages.filter { $0.speaker == .user }.map(\.text), [userText])
+
+        // El turno degenera: se limpia el borrador corrupto, pero el mensaje del
+        // usuario se conserva y la interfaz sigue esperando respuesta.
+        viewModel.handleEngineEvent(.outputTranscription("¡Para nada, el talento sigue intacto! Apenas voy por la primera"))
+        XCTAssertFalse(viewModel.liveArrianeDraft.isEmpty)
+        viewModel.handleEngineEvent(.outputDiscarded(reason: "bucle de repetición"))
+        XCTAssertEqual(viewModel.liveArrianeDraft, "")
+        XCTAssertTrue(viewModel.isArrianeThinking)
+        XCTAssertEqual(viewModel.messages.filter { $0.speaker == .user }.map(\.text), [userText])
+        XCTAssertTrue(viewModel.messages.allSatisfy { $0.speaker != .arriane })
+
+        // Al cerrarse el turno descartado se pide una respuesta nueva: no se queda
+        // colgado ni duplica el mensaje del usuario.
+        viewModel.handleEngineEvent(.turnComplete)
+        XCTAssertTrue(viewModel.isArrianeThinking)
+        XCTAssertEqual(viewModel.messages.filter { $0.speaker == .user }.map(\.text), [userText])
+        XCTAssertTrue(viewModel.messages.allSatisfy { $0.speaker != .arriane })
+
+        // La respuesta nueva sí se guarda como turno del avatar.
+        viewModel.handleEngineEvent(.outputTranscription("Mmm, dudoso será tu criterio. Yo sigo impecable."))
+        XCTAssertEqual(viewModel.liveArrianeDraft, "Mmm, dudoso será tu criterio. Yo sigo impecable.")
+        viewModel.handleEngineEvent(.turnComplete)
+        XCTAssertFalse(viewModel.isArrianeThinking)
+        XCTAssertEqual(viewModel.messages.filter { $0.speaker == .user }.map(\.text), [userText])
+        XCTAssertEqual(
+            viewModel.messages.last(where: { $0.speaker == .arriane })?.text,
+            "Mmm, dudoso será tu criterio. Yo sigo impecable."
+        )
+        XCTAssertFalse(viewModel.messages.contains { $0.text.contains("Apenas voy por la primera") })
+    }
+
+    func testRepeatedDiscardsStopRetryingAndReleaseConversation() throws {
+        let (viewModel, defaults, suiteName) = try makeViewModel()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        viewModel.activateMutedLiveVoiceForTesting()
+        viewModel.sendText("Hola, ¿qué tal?")
+
+        for _ in 0..<(LiveTurnRecovery(maxRetries: 2).maxRetries + 1) {
+            viewModel.handleEngineEvent(.outputTranscription("Sí sí sí sí"))
+            viewModel.handleEngineEvent(.outputDiscarded(reason: "bucle de repetición"))
+            viewModel.handleEngineEvent(.turnComplete)
+        }
+
+        // Tras agotar los reintentos no queda bloqueado en "Pensando…".
+        XCTAssertFalse(viewModel.isArrianeThinking)
+        XCTAssertEqual(viewModel.noticeMessage, "No se pudo completar la respuesta. Puedes volver a intentarlo.")
+        XCTAssertEqual(viewModel.messages.filter { $0.speaker == .user }.map(\.text), ["Hola, ¿qué tal?"])
+        XCTAssertTrue(viewModel.messages.allSatisfy { $0.speaker != .arriane })
     }
 }
 

@@ -193,6 +193,7 @@ public final class ConversationViewModel: ObservableObject {
     private var approachTask: Task<Void, Never>?
     private var approachToken = UUID()
     private var awaitingArrianeTurn = false
+    private var liveTurnRecovery = LiveTurnRecovery()
     private var pendingDictationRestartTask: Task<Void, Never>?
     private var resumeDictationWhenPossible = false
     private var dictationErrorRetries = 0
@@ -470,6 +471,7 @@ public final class ConversationViewModel: ObservableObject {
         liveArrianeDraft = ""
         isUserDictating = false
         awaitingArrianeTurn = false
+        liveTurnRecovery.reset()
         isGeneratingDebrief = false
         isLiveVoiceActive = false
         isMuted = false
@@ -765,6 +767,7 @@ public final class ConversationViewModel: ObservableObject {
         outputLevel = 0
         elapsedSeconds = 0
         noticeMessage = nil
+        liveTurnRecovery.reset()
         lastEngineSource = inputMode == .voz ? "Voz · Gemini Live 1" : "Texto · Gemini"
         director.reset()
 
@@ -846,6 +849,7 @@ public final class ConversationViewModel: ObservableObject {
         speechDraftRecognizer.cancel()
         isUserDictating = false
         awaitingArrianeTurn = false
+        liveTurnRecovery.reset()
         liveUserDraft = ""
 
         GameLogger.conversation("💬 Sesión en modo texto activada. Aviso: \(notice ?? "ninguno")")
@@ -923,6 +927,7 @@ public final class ConversationViewModel: ObservableObject {
                 isArrianeSpeaking = false
                 outputLevel = 0
             }
+            liveTurnRecovery.registerUserTurn()
             awaitingArrianeTurn = true
             isArrianeThinking = true
             messages.append(ConversationMessage(speaker: .user, text: clean))
@@ -1241,6 +1246,7 @@ public final class ConversationViewModel: ObservableObject {
         outputLevel = 0
         elapsedSeconds = 0
         noticeMessage = nil
+        liveTurnRecovery.reset()
         phase = .idle
         GameLogger.conversation("🚪 Sesión cerrada sin evaluación (\(logReason)): no se evalúa, no se guarda ni otorga XP.")
     }
@@ -1276,6 +1282,7 @@ public final class ConversationViewModel: ObservableObject {
         isArrianeThinking = false
         isLiveVoiceActive = false
         awaitingArrianeTurn = false
+        liveTurnRecovery.reset()
         inputLevel = 0
         outputLevel = 0
         isGeneratingDebrief = true
@@ -1381,6 +1388,7 @@ public final class ConversationViewModel: ObservableObject {
         noticeMessage = nil
         elapsedSeconds = 0
         isGeneratingDebrief = false
+        liveTurnRecovery.reset()
         lastPromotedContact = nil
         phase = .idle
         refreshHistory()
@@ -1461,6 +1469,7 @@ public final class ConversationViewModel: ObservableObject {
         liveArrianeDraft = ""
         isUserDictating = false
         awaitingArrianeTurn = false
+        liveTurnRecovery.reset()
         elapsedSeconds = 0
         noticeMessage = nil
         isGeneratingDebrief = false
@@ -1496,6 +1505,7 @@ public final class ConversationViewModel: ObservableObject {
         liveArrianeDraft = ""
         isUserDictating = false
         awaitingArrianeTurn = false
+        liveTurnRecovery.reset()
         elapsedSeconds = 0
         noticeMessage = nil
         isGeneratingDebrief = false
@@ -1634,7 +1644,19 @@ public final class ConversationViewModel: ObservableObject {
 
     // MARK: - Eventos del motor Live
 
-    private func handleEngineEvent(_ event: GeminiLiveEvent) {
+    /// Deja la sesión en estado de voz Live silenciada sin abrir conexión ni micrófono.
+    /// Punto de entrada interno para probar los eventos del motor sin red ni permisos.
+    func activateMutedLiveVoiceForTesting() {
+        connectTimeoutTask?.cancel()
+        connectTimeoutTask = nil
+        phase = .active
+        isLiveVoiceActive = true
+        inputMode = .voz
+        isMuted = true
+        lastEngineSource = "Voz · Gemini Live 1"
+    }
+
+    func handleEngineEvent(_ event: GeminiLiveEvent) {
         switch event {
         case .setupComplete:
             guard phase == .connecting else { return }
@@ -1696,6 +1718,7 @@ public final class ConversationViewModel: ObservableObject {
         case .turnComplete:
             guard isLiveVoiceActive else { return }
             flushArrianeDraft(isInterrupted: false)
+            if resolveDiscardedTurnIfNeeded() { return }
             awaitingArrianeTurn = false
             isArrianeThinking = false
             // La nota del Director se inyecta justo antes del siguiente mensaje del
@@ -1707,23 +1730,30 @@ public final class ConversationViewModel: ObservableObject {
             guard isLiveVoiceActive else { return }
             GameLogger.conversation("⏹️ Interrupción gestionada: se guarda el fragmento de \(selectedAvatar.name) como interrumpido y no se evaluará.")
             flushArrianeDraft(isInterrupted: true)
-            awaitingArrianeTurn = false
-            isArrianeThinking = false
             isArrianeSpeaking = false
             outputLevel = 0
+            if resolveDiscardedTurnIfNeeded() { return }
+            awaitingArrianeTurn = false
+            isArrianeThinking = false
             maybeStartDictationIfReady()
 
         case .outputDiscarded(let reason):
             guard isLiveVoiceActive else { return }
             // Turno degenerado (bucle de repetición o audio sin transcripción): se
-            // descarta entero en vez de dejar un fragmento roto en amarillo.
-            GameLogger.conversation("🧹 Turno de \(selectedAvatar.name) descartado (\(reason)): no se guarda el fragmento corrupto.")
+            // descarta entero en vez de dejar un fragmento roto en amarillo, pero se
+            // mantiene el último mensaje del usuario y se pedirá una respuesta nueva
+            // en cuanto el servidor cierre el turno.
+            GameLogger.conversation("🧹 Turno de \(selectedAvatar.name) descartado (\(reason)): no se guarda el fragmento corrupto; se pedirá una respuesta nueva al cerrar el turno.")
             liveArrianeDraft = ""
-            awaitingArrianeTurn = false
-            isArrianeThinking = false
+            liveTurnRecovery.markOutputDiscarded()
+            awaitingArrianeTurn = true
+            isArrianeThinking = true
             isArrianeSpeaking = false
             outputLevel = 0
-            maybeStartDictationIfReady()
+
+        case .outputTurnReleased:
+            guard isLiveVoiceActive else { return }
+            _ = resolveDiscardedTurnIfNeeded()
 
         case .arrianeSpeakingChanged(let speaking):
             guard isLiveVoiceActive else { return }
@@ -1775,6 +1805,7 @@ public final class ConversationViewModel: ObservableObject {
         speechDraftRecognizer.finishListening()
         isUserDictating = false
         awaitingArrianeTurn = false
+        liveTurnRecovery.reset()
         flushArrianeDraft(isInterrupted: true)
 
         isLiveVoiceActive = false
@@ -1816,6 +1847,37 @@ public final class ConversationViewModel: ObservableObject {
         messages.append(ConversationMessage(speaker: .arriane, text: text, isInterrupted: isInterrupted))
         let tag = isInterrupted ? "interrumpido" : "completo"
         GameLogger.conversation("💬 Turno de \(selectedAvatar.name) (\(tag)): \(text)")
+    }
+
+    /// Cierra la gestión de un turno descartado: pide una respuesta nueva al modelo
+    /// con límite de reintentos o libera la conversación si ya se agotaron.
+    /// Devuelve `true` si había un turno descartado pendiente y lo consumió.
+    @discardableResult
+    private func resolveDiscardedTurnIfNeeded() -> Bool {
+        switch liveTurnRecovery.resolveAfterDiscardedTurn() {
+        case .none:
+            return false
+        case .retry(let attempt):
+            guard isLiveVoiceActive, phase == .active else { return true }
+            let lastUser = messages.last(where: { $0.speaker == .user })?.text ?? ""
+            awaitingArrianeTurn = true
+            isArrianeThinking = true
+            isArrianeSpeaking = false
+            outputLevel = 0
+            liveArrianeDraft = ""
+            GameLogger.conversation("🔁 Reintentando respuesta de \(selectedAvatar.name) tras descartar un turno (intento \(attempt)).")
+            engine.requestResponseRetry(lastUserMessage: lastUser)
+            return true
+        case .exhausted:
+            awaitingArrianeTurn = false
+            isArrianeThinking = false
+            isArrianeSpeaking = false
+            outputLevel = 0
+            noticeMessage = "No se pudo completar la respuesta. Puedes volver a intentarlo."
+            GameLogger.conversation("⚠️ Se agotaron los reintentos de \(selectedAvatar.name) para este turno.")
+            maybeStartDictationIfReady()
+            return true
+        }
     }
 
     private func injectDirectorNoteIfNeeded() {
